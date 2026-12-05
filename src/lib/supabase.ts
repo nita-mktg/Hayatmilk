@@ -26,34 +26,82 @@ export async function rpc<T>(name: string, args: object = {}): Promise<T> {
 }
 
 const CACHED_RPCS = new Set(['get_tree_window']);
-const cacheKey = (name: string, args: object) => `kw.rpc:${name}:${JSON.stringify(args)}`;
+const PREFIX = 'kw.rpc:';
+const MAX_ENTRIES_PER_SCOPE = 20;
+let scope: string | null = null;
+
+/** Profil actif (appelé par le code de session). Sans portée, rien n'est écrit ni servi. */
+export function setCacheScope(profileId: string | null): void {
+  scope = profileId;
+}
+
+/** Vide tout le cache RPC (changement de profil, déconnexion). */
+export function clearRpcCache(): void {
+  for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX)) localStorage.removeItem(k);
+}
+
+const cacheKey = (s: string, name: string, args: object) => `${PREFIX}${s}:${name}:${JSON.stringify(args)}`;
+
+function readCache<T>(key: string): T | undefined {
+  const raw = localStorage.getItem(key);
+  if (raw === null) return undefined;
+  try {
+    return (JSON.parse(raw) as { data: T }).data;
+  } catch {
+    localStorage.removeItem(key);
+    return undefined;
+  }
+}
+
+function writeCache(s: string, key: string, data: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
+    const own = Object.keys(localStorage).filter((k) => k.startsWith(`${PREFIX}${s}:`));
+    if (own.length > MAX_ENTRIES_PER_SCOPE) {
+      const ages = own.map((k) => {
+        try {
+          return [k, (JSON.parse(localStorage.getItem(k) ?? '{}') as { at?: number }).at ?? 0] as const;
+        } catch {
+          return [k, 0] as const;
+        }
+      });
+      ages.sort((a, b) => a[1] - b[1]);
+      for (const [k] of ages.slice(0, own.length - MAX_ENTRIES_PER_SCOPE)) localStorage.removeItem(k);
+    }
+  } catch {
+    /* quota : tant pis */
+  }
+}
+
+const NETWORK_RE = /Failed to fetch|NetworkError|Load failed/i;
+
+function isNetworkFailure(e: unknown): boolean {
+  if (!(e instanceof KwError) || e.code !== 'KW_UNKNOWN') return false;
+  const c = e.cause as { status?: number; message?: string } | undefined;
+  if (c?.status) return false; // le serveur a répondu (403, 500…)
+  return NETWORK_RE.test(c?.message ?? e.message);
+}
 
 /**
- * rpc + dernière réponse réussie gardée en localStorage (RPC sélectionnées seulement),
- * relue hors ligne ou si le réseau échoue. Une réponse du serveur (KW_*) n'est jamais masquée.
+ * rpc + dernière réponse réussie gardée en localStorage, par profil actif et pour les RPC
+ * sélectionnées seulement ; relue hors ligne ou sur échec réseau réel. Une réponse du serveur
+ * (KW_*, 4xx/5xx) n'est jamais masquée. Sans portée (setCacheScope), aucun cache.
  */
 export async function cachedRpc<T>(name: string, args: object = {}): Promise<T> {
-  if (!CACHED_RPCS.has(name)) return rpc<T>(name, args);
-  const key = cacheKey(name, args);
-  const fromCache = (): T | undefined => {
-    const raw = localStorage.getItem(key);
-    return raw === null ? undefined : (JSON.parse(raw) as T);
-  };
+  const s = scope;
+  if (!CACHED_RPCS.has(name) || s === null) return rpc<T>(name, args);
+  const key = cacheKey(s, name, args);
   if (!navigator.onLine) {
-    const hit = fromCache();
+    const hit = readCache<T>(key);
     if (hit !== undefined) return hit;
   }
   try {
     const data = await rpc<T>(name, args);
-    try {
-      localStorage.setItem(key, JSON.stringify(data));
-    } catch {
-      /* quota : tant pis */
-    }
+    writeCache(s, key, data);
     return data;
   } catch (e) {
-    if (e instanceof KwError && e.code === 'KW_UNKNOWN') {
-      const hit = fromCache();
+    if (isNetworkFailure(e)) {
+      const hit = readCache<T>(key);
       if (hit !== undefined) return hit;
     }
     throw e;
