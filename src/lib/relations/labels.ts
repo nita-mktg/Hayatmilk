@@ -23,6 +23,9 @@ export interface Relation {
   a_parent_sex: Sex | null;
   b_parent: string | null;
   b_parent_sex: Sex | null;
+  /** Sexe de via_a / via_b (ex. grand-parent du côté de A pour un grand-oncle). */
+  via_a_sex: Sex | null;
+  via_b_sex: Sex | null;
 }
 
 export interface LabelContext {
@@ -137,11 +140,29 @@ function keyedLabel(rel: Relation, sex: Sex, t: Translate): string {
 
 // ------------------------------------------------------------ ar
 
+/**
+ * Oncle / tante : عم·عمة du côté paternel, خال·خالة du côté maternel.
+ * side = sexe du parent par lequel on rejoint la fratrie ; uncle = sexe de l'oncle / la tante.
+ */
+function arUncle(side: Sex | null, uncle: Sex | null): string {
+  if (side === 'M') return uncle === 'M' ? 'عم' : uncle === 'F' ? 'عمة' : 'عم أو عمة';
+  if (side === 'F') return uncle === 'M' ? 'خال' : uncle === 'F' ? 'خالة' : 'خال أو خالة';
+  return uncle === 'F' ? 'عمة أو خالة' : 'عم أو خال';
+}
+
+const arParent = (s: Sex | null) => (s === 'M' ? 'الأب' : s === 'F' ? 'الأم' : 'الوالد');
+const arSibling = (s: Sex | null) => (s === 'M' ? 'الأخ' : s === 'F' ? 'الأخت' : 'الأخ أو الأخت');
+
+function arGenerationGap(n: number): string {
+  if (n === 1) return 'جيل واحد';
+  if (n === 2) return 'جيلين';
+  if (n <= 10) return `${n} أجيال`;
+  return `${n} جيلاً`;
+}
+
 function arBlood(rel: Relation, sex: Sex): string {
   const { up, down } = rel;
   const m = sex === 'M';
-  const side = (paternal: string, maternal: string, unknown: string, parentSex: Sex | null) =>
-    parentSex === 'M' ? paternal : parentSex === 'F' ? maternal : unknown;
 
   if (up === 0 && down === 1) return m ? 'ابن' : 'ابنة';
   if (up === 1 && down === 0) return m ? 'أب' : 'أم';
@@ -153,17 +174,21 @@ function arBlood(rel: Relation, sex: Sex): string {
   if (up === 2 && down === 0) return m ? 'جد' : 'جدة';
   if (up === 0) return `${m ? 'حفيد' : 'حفيدة'} من الجيل ${down}`;
   if (down === 0) return `${m ? 'جد' : 'جدة'} من الجيل ${up}`;
-  if (up === 2 && down === 1) {
-    return m
-      ? side('عم', 'خال', 'عم أو خال', rel.a_parent_sex)
-      : side('عمة', 'خالة', 'عمة أو خالة', rel.a_parent_sex);
+  // oncle / tante : côté donné par le parent de A
+  if (up === 2 && down === 1) return arUncle(rel.a_parent_sex, sex);
+  // grand-oncle : oncle / tante du parent de A ; côté donné par le grand-parent (via_a)
+  if (up === 3 && down === 1) return `${arUncle(rel.via_a_sex, sex)} ${arParent(rel.a_parent_sex)}`;
+  // neveu / nièce : enfant du frère / de la sœur (b_parent = via_b)
+  if (up === 1 && down === 2) return `${m ? 'ابن' : 'ابنة'} ${arSibling(rel.b_parent_sex)}`;
+  // petit-neveu : petit-enfant du frère / de la sœur (via_b)
+  if (up === 1 && down === 3) return `${m ? 'حفيد' : 'حفيدة'} ${arSibling(rel.via_b_sex)}`;
+  // cousins germains : côté (parent de A) et oncle / tante (parent de B)
+  if (up === 2 && down === 2) return `${m ? 'ابن' : 'بنت'} ${arUncle(rel.a_parent_sex, rel.b_parent_sex)}`;
+  if (up >= 2 && down >= 2) {
+    const label = `${m ? 'ابن' : 'بنت'} عم من الدرجة ${Math.min(up, down) - 1}`;
+    return up === down ? label : `${label}، فارق ${arGenerationGap(Math.abs(up - down))}`;
   }
-  if (up === 1 && down === 2) {
-    return `${m ? 'ابن' : 'ابنة'} ${side('الأخ', 'الأخت', 'الأخ أو الأخت', rel.b_parent_sex)}`;
-  }
-  if (up === 2 && down === 2) {
-    return `${m ? 'ابن' : 'بنت'} ${side('عم', 'خال', 'عم أو خال', rel.a_parent_sex)}`;
-  }
+  // au-delà du tableau (arrière-grand-oncle, arrière-petit-neveu…)
   return `${m ? 'قريب' : 'قريبة'} من الدرجة ${up + down}`;
 }
 

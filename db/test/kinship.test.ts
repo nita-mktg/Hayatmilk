@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { relationLabel, type Relation as LabelRelation } from '../../src/lib/relations/labels';
 import { startTestDb, type TestDb } from './harness';
 
 let db: TestDb;
@@ -79,6 +80,8 @@ interface Relation {
   a_parent: string | null;
   a_parent_sex: string | null;
   b_parent: string | null;
+  via_a_sex: string | null;
+  via_b_sex: string | null;
   b_parent_sex: string | null;
 }
 
@@ -215,6 +218,34 @@ describe('famille proche', () => {
     expect(await closeFamily(g)).toEqual({});
   });
 
+  test('famille proche : deux confirmations concurrentes de liens voisins', async () => {
+    const gp = await person();
+    const p = await person();
+    const a = await person();
+    const l1 = await parentOf(gp, p, 'declared');
+    const l2 = await parentOf(p, a, 'declared');
+    const c1 = await db.connect();
+    const c2 = await db.connect();
+    try {
+      await c1.query('begin');
+      await c2.query('begin');
+      await c1.query("update relationships set status = 'confirmed' where id = $1", [l1]);
+      // T2 ne voit pas encore le lien de T1 : sans sérialisation, (a, gp) ne serait jamais écrit
+      const second = c2.query("update relationships set status = 'confirmed' where id = $1", [l2]);
+      await new Promise((r) => setTimeout(r, 200));
+      await c1.query('commit');
+      await second;
+      await c2.query('commit');
+    } finally {
+      await c1.query('rollback').catch(() => {});
+      await c2.query('rollback').catch(() => {});
+      c1.release();
+      c2.release();
+    }
+    expect(await closeFamily(a)).toEqual({ [p]: 'parent', [gp]: 'grandparent' });
+    expect(await closeFamily(gp)).toEqual({ [p]: 'child', [a]: 'grandchild' });
+  });
+
   test('close_family et les fonctions internes ne sont pas accessibles au client', async () => {
     const m = await member('Interne');
     await expect(db.as(m.user).query('select * from close_family')).rejects.toThrow(/permission denied/);
@@ -251,13 +282,15 @@ describe('relation_between', () => {
     expect(r).toMatchObject({ kind: 'blood', up: 2, down: 1, half: false, via_a: father, via_b: uncle });
     expect(r.a_parent).toBe(father);
     expect(r.a_parent_sex).toBe('M');
+    expect(r.via_a_sex).toBe('M');
+    expect(r.via_b_sex).toBe('M');
     expect(new Set(r.ancestors)).toEqual(new Set([g.father, g.mother]));
 
     // sens inverse : « A est le neveu de B »
     const inv = await relation(m, uncle, a);
     expect(inv).toMatchObject({ kind: 'blood', up: 1, down: 2, via_a: uncle, via_b: father, b_parent: father });
 
-    expect(await relation(m, a, aunt)).toMatchObject({ kind: 'blood', up: 2, down: 1, via_b: aunt });
+    expect(await relation(m, a, aunt)).toMatchObject({ kind: 'blood', up: 2, down: 1, via_b: aunt, via_b_sex: 'F' });
   });
 
   test('relation_between : père, petit-fils, cousins', async () => {
@@ -279,6 +312,10 @@ describe('relation_between', () => {
       b_parent: s1,
       b_parent_sex: 'F',
     });
+    // de bout en bout : la fille de la tante paternelle
+    const cousin = (await relation(m, c1, c2)) as unknown as LabelRelation;
+    expect(relationLabel(cousin, { lang: 'ar', bSex: 'F' })).toBe('بنت عمة');
+    expect(relationLabel(cousin, { lang: 'fr', bSex: 'F' })).toBe('cousine germaine');
     expect(await relation(m, c1, c1)).toMatchObject({ kind: 'self', up: 0, down: 0 });
   });
 

@@ -154,13 +154,18 @@ $$;
 -- extrémités du lien (tout chemin passant par le lien supprimé atteint l'autre extrémité en un saut
 -- de moins). Ligne par ligne, chaque recalcul voit l'état final de l'instruction : sûr pour les mises
 -- à jour multi-lignes.
+-- Concurrence : un verrou consultatif de transaction sérialise les transactions qui modifient la
+-- parenté. La seconde attend la validation de la première ; la fonction étant volatile, chaque
+-- instruction suivante (READ COMMITTED) prend un nouvel instantané, que les fonctions STABLE
+-- appelées (affected_persons, kw_close_family_of) partagent : elles voient le lien validé par l'autre.
 create function public.kw_relationships_kinship()
 returns trigger
-language plpgsql security definer set search_path = public
+language plpgsql volatile security definer set search_path = public
 as $$
 declare
   v_persons uuid[] := '{}';
 begin
+  perform pg_advisory_xact_lock(hashtext('kelewey.kinship'));
   if tg_op in ('UPDATE', 'DELETE') and old.status = 'confirmed' then
     v_persons := v_persons || affected_persons(old.from_person, old.to_person);
   end if;
@@ -197,11 +202,13 @@ as $$
   select jsonb_build_object(
     'kind', p_kind, 'up', 0, 'down', 0, 'half', false, 'ancestors', '[]'::jsonb,
     'via_a', null, 'via_b', null, 'spouse_side', null,
-    'a_parent', null, 'a_parent_sex', null, 'b_parent', null, 'b_parent_sex', null)
+    'a_parent', null, 'a_parent_sex', null, 'b_parent', null, 'b_parent_sex', null,
+    'via_a_sex', null, 'via_b_sex', null)
 $$;
 
 -- Lien de sang entre p_a et p_b (ancêtres communs les plus proches, 8 générations au plus de
--- chaque côté), ou null. a_parent / b_parent : parent de A / de B sur le chemin vers l'ancêtre.
+-- chaque côté), ou null. a_parent / b_parent : parent de A / de B sur le chemin vers l'ancêtre ;
+-- les *_sex servent aux libellés arabes (côté paternel / maternel).
 create function public.kw_blood_relation(p_a uuid, p_b uuid)
 returns jsonb
 language sql stable set search_path = public
@@ -255,7 +262,9 @@ as $$
     'a_parent', best.a_parent,
     'a_parent_sex', (select sex from persons where id = best.a_parent),
     'b_parent', best.b_parent,
-    'b_parent_sex', (select sex from persons where id = best.b_parent))
+    'b_parent_sex', (select sex from persons where id = best.b_parent),
+    'via_a_sex', (select sex from persons where id = best.via_a),
+    'via_b_sex', (select sex from persons where id = best.via_b))
   from best, level
 $$;
 

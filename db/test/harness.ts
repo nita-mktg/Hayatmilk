@@ -19,6 +19,8 @@ export interface Queryable {
 export interface TestDb extends Queryable {
   as(userId: string | null): Queryable;
   createUser(phone: string): Promise<string>;
+  /** Connexion dédiée (superuser) pour piloter soi-même des transactions concurrentes ; release() à la fin. */
+  connect(): Promise<pg.PoolClient>;
   stop(): Promise<void>;
 }
 
@@ -123,6 +125,7 @@ export async function startTestDb(): Promise<TestDb> {
       const [row] = await run<{ id: string }>(p, 'insert into auth.users (phone) values ($1) returning id', [phone]);
       return row.id;
     },
+    connect: () => p.connect(),
     async stop() {
       await p.end();
       cleanup();

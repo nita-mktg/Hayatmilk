@@ -15,6 +15,8 @@ const NONE: Relation = {
   a_parent_sex: null,
   b_parent: null,
   b_parent_sex: null,
+  via_a_sex: null,
+  via_b_sex: null,
 };
 
 function blood(up: number, down: number, extra: Partial<Relation> = {}): Relation {
@@ -84,12 +86,24 @@ describe('relationLabel ar', () => {
     ['2,1 maternel', blood(2, 1, mat), 'خال', 'خالة'],
     ['1,2 fils du frère', blood(1, 2, { b_parent: 'p', b_parent_sex: 'M' }), 'ابن الأخ', 'ابنة الأخ'],
     ['1,2 fils de la sœur', blood(1, 2, { b_parent: 'p', b_parent_sex: 'F' }), 'ابن الأخت', 'ابنة الأخت'],
-    ['3,1', blood(3, 1, pat), 'قريب من الدرجة 4', 'قريبة من الدرجة 4'],
-    ['1,3', blood(1, 3), 'قريب من الدرجة 4', 'قريبة من الدرجة 4'],
-    ['2,2 paternel', blood(2, 2, pat), 'ابن عم', 'بنت عم'],
-    ['2,2 maternel', blood(2, 2, mat), 'ابن خال', 'بنت خال'],
-    ['3,3', blood(3, 3), 'قريب من الدرجة 6', 'قريبة من الدرجة 6'],
-    ['2,3', blood(2, 3), 'قريب من الدرجة 5', 'قريبة من الدرجة 5'],
+    // grand-oncle : frère / sœur du grand-parent (via_a) ; الأب / الأم selon le parent de A
+    ['3,1 frère du grand-père paternel', blood(3, 1, { ...pat, via_a: 'g', via_a_sex: 'M' }), 'عم الأب', 'عمة الأب'],
+    ['3,1 frère de la grand-mère paternelle', blood(3, 1, { ...pat, via_a: 'g', via_a_sex: 'F' }), 'خال الأب', 'خالة الأب'],
+    ['3,1 frère du grand-père maternel', blood(3, 1, { ...mat, via_a: 'g', via_a_sex: 'M' }), 'عم الأم', 'عمة الأم'],
+    ['3,1 frère de la grand-mère maternelle', blood(3, 1, { ...mat, via_a: 'g', via_a_sex: 'F' }), 'خال الأم', 'خالة الأم'],
+    // petit-neveu : petit-enfant du frère / de la sœur (via_b)
+    ['1,3 petit-fils du frère', blood(1, 3, { via_b: 's', via_b_sex: 'M' }), 'حفيد الأخ', 'حفيدة الأخ'],
+    ['1,3 petit-fils de la sœur', blood(1, 3, { via_b: 's', via_b_sex: 'F' }), 'حفيد الأخت', 'حفيدة الأخت'],
+    // cousins germains : côté (parent de A) × sexe de l'oncle / la tante (parent de B)
+    ['2,2 fils de l’oncle paternel', blood(2, 2, { ...pat, b_parent: 'u', b_parent_sex: 'M' }), 'ابن عم', 'بنت عم'],
+    ['2,2 fils de la tante paternelle', blood(2, 2, { ...pat, b_parent: 'u', b_parent_sex: 'F' }), 'ابن عمة', 'بنت عمة'],
+    ['2,2 fils de l’oncle maternel', blood(2, 2, { ...mat, b_parent: 'u', b_parent_sex: 'M' }), 'ابن خال', 'بنت خال'],
+    ['2,2 fils de la tante maternelle', blood(2, 2, { ...mat, b_parent: 'u', b_parent_sex: 'F' }), 'ابن خالة', 'بنت خالة'],
+    ['3,3', blood(3, 3), 'ابن عم من الدرجة 2', 'بنت عم من الدرجة 2'],
+    ['4,4', blood(4, 4), 'ابن عم من الدرجة 3', 'بنت عم من الدرجة 3'],
+    ['2,3', blood(2, 3), 'ابن عم من الدرجة 1، فارق جيل واحد', 'بنت عم من الدرجة 1، فارق جيل واحد'],
+    ['5,3', blood(5, 3), 'ابن عم من الدرجة 2، فارق جيلين', 'بنت عم من الدرجة 2، فارق جيلين'],
+    ['2,6', blood(2, 6), 'ابن عم من الدرجة 1، فارق 4 أجيال', 'بنت عم من الدرجة 1، فارق 4 أجيال'],
     ['spouse', { ...NONE, kind: 'spouse' }, 'زوج', 'زوجة'],
     ['in_law b', { ...blood(1, 1), kind: 'in_law', spouse_side: 'b' }, 'زوج الأخت', 'زوجة الأخ'],
     ['in_law a', { ...blood(1, 1), kind: 'in_law', spouse_side: 'a' }, 'أخ الزوج(ة)', 'أخت الزوج(ة)'],
@@ -101,7 +115,13 @@ describe('relationLabel ar', () => {
 
   test('côté inconnu', () => {
     expect(ar(blood(2, 1), 'M')).toBe('عم أو خال');
+    expect(ar(blood(2, 1, pat), 'M')).toBe('عم');
+    expect(ar(blood(2, 2, pat), 'F')).toBe('بنت عم أو عمة');
     expect(ar(blood(2, 2), 'F')).toBe('بنت عم أو خال');
+    expect(ar(blood(3, 1), 'M')).toBe('عم أو خال الوالد');
+    expect(ar(blood(1, 3), 'F')).toBe('حفيدة الأخ أو الأخت');
+    // au-delà du tableau
+    expect(ar(blood(4, 1), 'M')).toBe('قريب من الدرجة 5');
   });
 
   test('self et none', () => {
