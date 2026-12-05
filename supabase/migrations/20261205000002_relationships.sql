@@ -126,7 +126,7 @@ grant select on public.declarations, public.relationships, public.confirmation_r
 -- ---------------------------------------------------------------- helpers internes (non exposés)
 
 -- Crée une fiche. p_new = {names, sex, birth_year?, is_deceased?} ; null pour une fiche à compléter.
-create function public.kw_create_person(p_new jsonb, p_declarer uuid, p_placeholder_sex text)
+create function public.kw_create_person(p_new jsonb, p_creator uuid, p_placeholder_sex text)
 returns uuid
 language plpgsql security definer set search_path = public
 as $$
@@ -136,7 +136,7 @@ declare
 begin
   if p_new is null then
     insert into public.persons (id, sex, is_placeholder, guardian_person_id, created_by)
-    values (v_id, p_placeholder_sex, true, p_declarer, p_declarer);
+    values (v_id, p_placeholder_sex, true, p_creator, p_creator);
     return v_id;
   end if;
 
@@ -157,7 +157,7 @@ begin
 
   insert into public.persons (id, sex, birth_year, is_deceased, guardian_person_id, created_by)
   values (v_id, p_new ->> 'sex', (p_new ->> 'birth_year')::int,
-          coalesce((p_new ->> 'is_deceased')::boolean, false), p_declarer, p_declarer);
+          coalesce((p_new ->> 'is_deceased')::boolean, false), p_creator, p_creator);
   insert into public.person_names (person_id, script, given_name, family_name)
   select v_id, n ->> 'script', btrim(n ->> 'given_name'), nullif(btrim(coalesce(n ->> 'family_name', '')), '')
   from jsonb_array_elements(p_new -> 'names') n;
@@ -214,6 +214,36 @@ begin
 end
 $$;
 
+-- Gabarit d'une relation : chemins attendus (mêmes que src/lib/relations/catalog.ts) et sexe de la
+-- cible. Jetons : father, mother, child, spouse ; 'via' = étape intermédiaire 'child' dont la personne
+-- peut être précisée. Null si le code est inconnu.
+create function public.kw_relation_spec(p_code text) returns jsonb
+language sql immutable parallel safe
+as $$
+  select case p_code
+    when 'father' then '{"sex": "M", "paths": [["father"]]}'
+    when 'mother' then '{"sex": "F", "paths": [["mother"]]}'
+    when 'son' then '{"sex": "M", "paths": [["child"]]}'
+    when 'daughter' then '{"sex": "F", "paths": [["child"]]}'
+    when 'brother' then '{"sex": "M", "paths": [["father", "child"], ["mother", "child"]]}'
+    when 'sister' then '{"sex": "F", "paths": [["father", "child"], ["mother", "child"]]}'
+    when 'half_brother_paternal' then '{"sex": "M", "paths": [["father", "child"]]}'
+    when 'half_sister_paternal' then '{"sex": "F", "paths": [["father", "child"]]}'
+    when 'half_brother_maternal' then '{"sex": "M", "paths": [["mother", "child"]]}'
+    when 'half_sister_maternal' then '{"sex": "F", "paths": [["mother", "child"]]}'
+    when 'husband' then '{"sex": "M", "paths": [["spouse"]]}'
+    when 'wife' then '{"sex": "F", "paths": [["spouse"]]}'
+    when 'uncle_paternal' then '{"sex": "M", "paths": [["father", "father", "child"], ["father", "mother", "child"]]}'
+    when 'aunt_paternal' then '{"sex": "F", "paths": [["father", "father", "child"], ["father", "mother", "child"]]}'
+    when 'uncle_maternal' then '{"sex": "M", "paths": [["mother", "father", "child"], ["mother", "mother", "child"]]}'
+    when 'aunt_maternal' then '{"sex": "F", "paths": [["mother", "father", "child"], ["mother", "mother", "child"]]}'
+    when 'nephew' then '{"sex": "M", "paths": [["father", "via", "child"], ["mother", "via", "child"]]}'
+    when 'niece' then '{"sex": "F", "paths": [["father", "via", "child"], ["mother", "via", "child"]]}'
+    when 'cousin_paternal' then '{"sex": null, "paths": [["father", "father", "via", "child"], ["father", "mother", "via", "child"]]}'
+    when 'cousin_maternal' then '{"sex": null, "paths": [["mother", "father", "via", "child"], ["mother", "mother", "via", "child"]]}'
+  end::jsonb
+$$;
+
 -- ---------------------------------------------------------------- RPC
 
 create function public.submit_declaration(p_declarer uuid, p_target uuid, p_relation_code text, p_paths jsonb)
@@ -222,20 +252,28 @@ language plpgsql security definer set search_path = public
 as $$
 declare
   v_me uuid := public.current_person_id();
+  v_creator uuid;
+  v_spec jsonb := public.kw_relation_spec(p_relation_code);
   v_target uuid := p_target;
   v_decl uuid;
   v_path jsonb;
+  v_tpl jsonb;
   v_step jsonb;
-  v_last jsonb;
+  v_token text;
   v_kind text;
   v_n int;
   v_cur uuid;
   v_next uuid;
+  v_ahead uuid;
+  v_ahead_step jsonb;
   v_key text;
   v_memo jsonb := '{}';
+  v_vias jsonb := '{}';
   v_placeholders uuid[] := '{}';
   v_sex text;
+  v_other_sex text;
   v_guardian uuid;
+  v_excluded uuid[];
   v_recipients uuid[];
   v_req uuid;
   v_r uuid;
@@ -246,40 +284,63 @@ begin
               or exists (select 1 from public.persons where id = p_declarer and guardian_person_id = v_me)))) then
     raise exception 'KW_FORBIDDEN';
   end if;
+  v_creator := coalesce(v_me, p_declarer);
+  v_excluded := array[p_declarer, coalesce(v_me, p_declarer)];
 
-  -- validation de la forme
+  -- validation : les chemins doivent suivre exactement le gabarit de la relation
   if p_declarer is null or not exists (select 1 from public.persons where id = p_declarer)
-     or p_relation_code is null or p_relation_code not in (
-       'father', 'mother', 'son', 'daughter', 'brother', 'sister',
-       'half_brother_paternal', 'half_brother_maternal', 'half_sister_paternal', 'half_sister_maternal',
-       'husband', 'wife', 'uncle_paternal', 'uncle_maternal', 'aunt_paternal', 'aunt_maternal',
-       'nephew', 'niece', 'cousin_paternal', 'cousin_maternal')
-     or p_paths is null or jsonb_typeof(p_paths) <> 'array' or jsonb_array_length(p_paths) < 1
+     or v_spec is null
+     or p_paths is null or jsonb_typeof(p_paths) <> 'array'
+     or jsonb_array_length(p_paths) <> jsonb_array_length(v_spec -> 'paths')
      or (p_target is not null and not exists (select 1 from public.persons where id = p_target)) then
     raise exception 'KW_INVALID';
   end if;
-  for v_path in select * from jsonb_array_elements(p_paths) loop
-    if jsonb_typeof(v_path) <> 'array' or jsonb_array_length(v_path) < 1 then raise exception 'KW_INVALID'; end if;
-    for v_step in select * from jsonb_array_elements(v_path) loop
+  for j in 0 .. jsonb_array_length(p_paths) - 1 loop
+    v_path := p_paths -> j;
+    v_tpl := v_spec -> 'paths' -> j;
+    if jsonb_typeof(v_path) <> 'array' or jsonb_array_length(v_path) <> jsonb_array_length(v_tpl) then
+      raise exception 'KW_INVALID';
+    end if;
+    v_n := jsonb_array_length(v_path);
+    for i in 0 .. v_n - 1 loop
+      v_step := v_path -> i;
+      v_token := v_tpl ->> i;
       if jsonb_typeof(v_step) <> 'object'
-         or (v_step ->> 'step') is null or (v_step ->> 'step') not in ('father', 'mother', 'parent', 'child', 'spouse')
-         or ((v_step ->> 'person') is not null and jsonb_typeof(v_step -> 'new_person') = 'object') then
+         or (v_step ->> 'step') is distinct from (case v_token when 'via' then 'child' else v_token end) then
+        raise exception 'KW_INVALID';
+      end if;
+      if i < v_n - 1 then
+        -- étape intermédiaire : jamais de nouvelle fiche ; une personne seulement sur 'via'
+        if jsonb_typeof(v_step -> 'new_person') = 'object'
+           or (v_token <> 'via' and (v_step ->> 'person') is not null) then
+          raise exception 'KW_INVALID';
+        end if;
+        if v_token = 'via' then
+          -- le même intermédiaire dans tous les chemins
+          if v_vias ? i::text and (v_vias ->> i::text) is distinct from coalesce(v_step ->> 'person', '') then
+            raise exception 'KW_INVALID';
+          end if;
+          v_vias := v_vias || jsonb_build_object(i::text, coalesce(v_step ->> 'person', ''));
+        end if;
+      elsif p_target is not null then
+        if (v_step ->> 'person') is distinct from p_target::text or jsonb_typeof(v_step -> 'new_person') = 'object' then
+          raise exception 'KW_INVALID';
+        end if;
+      elsif (v_step ->> 'person') is not null or jsonb_typeof(v_step -> 'new_person') is distinct from 'object' then
         raise exception 'KW_INVALID';
       end if;
     end loop;
-    v_last := v_path -> -1;
-    if p_target is not null then
-      if (v_last ->> 'person') is distinct from p_target::text then raise exception 'KW_INVALID'; end if;
-    elsif jsonb_typeof(v_last -> 'new_person') is distinct from 'object' then
-      raise exception 'KW_INVALID';
-    end if;
   end loop;
 
   -- nouvelle fiche cible : créée une seule fois, partagée par tous les chemins
   if v_target is null then
-    v_target := public.kw_create_person(p_paths -> 0 -> -1 -> 'new_person', p_declarer, null);
+    v_target := public.kw_create_person(p_paths -> 0 -> -1 -> 'new_person', v_creator, null);
   end if;
   if v_target = p_declarer then raise exception 'KW_INVALID'; end if;
+  if (v_spec ->> 'sex') is not null
+     and (select sex from public.persons where id = v_target) is distinct from (v_spec ->> 'sex') then
+    raise exception 'KW_INVALID';
+  end if;
 
   insert into public.declarations (declarer_person, target_person, relation_code)
   values (p_declarer, v_target, p_relation_code)
@@ -298,6 +359,10 @@ begin
         v_next := (v_step ->> 'person')::uuid;
         if not exists (select 1 from public.persons where id = v_next) then raise exception 'KW_INVALID'; end if;
       else
+        -- Personne déjà connue à l'étape suivante (cible ou intermédiaire précisé), sinon null.
+        v_ahead_step := v_path -> (i + 1);
+        v_ahead := case when i + 1 = v_n - 1 then v_target else (v_ahead_step ->> 'person')::uuid end;
+
         -- Une même fiche intermédiaire est partagée entre chemins : les montées par leur
         -- préfixe depuis le déclarant, les descentes par leur suffixe jusqu'à la cible.
         v_key := case when v_kind = 'child'
@@ -305,25 +370,53 @@ begin
                       else 'up:' || jsonb_path_query_array(v_path, format('$[0 to %s]', i)::jsonpath)::text
                  end;
         v_next := (v_memo ->> v_key)::uuid;
-        if v_next is null and jsonb_typeof(v_step -> 'new_person') = 'object' then
-          v_next := public.kw_create_person(v_step -> 'new_person', p_declarer, null);
-        elsif v_next is null then
-          if v_kind in ('father', 'mother') then
+
+        if v_next is null and v_kind in ('father', 'mother') then
+          v_sex := case v_kind when 'father' then 'M' else 'F' end;
+          -- 1. le parent de ce sexe de la personne courante
+          select r.from_person into v_next
+            from public.relationships r join public.persons p on p.id = r.from_person
+           where r.kind = 'parent_of' and r.to_person = v_cur and r.status in ('declared', 'confirmed')
+             and p.sex = v_sex
+           limit 1;
+          -- 2. sinon celui de la personne suivante, si on redescend vers elle
+          if v_next is null and v_ahead is not null and (v_ahead_step ->> 'step') = 'child' then
             select r.from_person into v_next
               from public.relationships r join public.persons p on p.id = r.from_person
-             where r.kind = 'parent_of' and r.to_person = v_cur and r.status in ('declared', 'confirmed')
-               and p.sex = case v_kind when 'father' then 'M' else 'F' end
+             where r.kind = 'parent_of' and r.to_person = v_ahead and r.status in ('declared', 'confirmed')
+               and p.sex = v_sex
+             limit 1;
+          end if;
+          -- 3. sinon une fiche à compléter
+          if v_next is null then
+            v_next := public.kw_create_person(null, v_creator, v_sex);
+            v_placeholders := v_placeholders || v_next;
+          end if;
+        elsif v_next is null and v_kind = 'child' then
+          if v_ahead is not null then
+            -- un parent de la personne suivante qui est déjà enfant de la personne courante
+            select r.from_person into v_next
+              from public.relationships r
+             where r.kind = 'parent_of' and r.to_person = v_ahead and r.status <> 'rejected'
+               and exists (select 1 from public.relationships r2
+                            where r2.kind = 'parent_of' and r2.from_person = v_cur
+                              and r2.to_person = r.from_person and r2.status <> 'rejected')
              limit 1;
             if v_next is null then
-              v_next := public.kw_create_person(null, p_declarer, case v_kind when 'father' then 'M' else 'F' end);
+              if (select count(*) from public.relationships
+                   where kind = 'parent_of' and to_person = v_ahead and status <> 'rejected') >= 2 then
+                raise exception 'KW_PARENT_EXISTS';
+              end if;
+              select case p.sex when 'M' then 'F' when 'F' then 'M' end into v_other_sex
+                from public.relationships r join public.persons p on p.id = r.from_person
+               where r.kind = 'parent_of' and r.to_person = v_ahead and r.status <> 'rejected'
+               limit 1;
+              v_next := public.kw_create_person(null, v_creator, v_other_sex);
               v_placeholders := v_placeholders || v_next;
             end if;
-          elsif v_kind = 'child' then
-            v_next := public.kw_create_person(null, p_declarer, null);
-            v_placeholders := v_placeholders || v_next;
           else
-            -- 'parent' sans sexe ou 'spouse' : impossible de créer une fiche à compléter
-            raise exception 'KW_INVALID';
+            v_next := public.kw_create_person(null, v_creator, null);
+            v_placeholders := v_placeholders || v_next;
           end if;
         end if;
         v_memo := v_memo || jsonb_build_object(v_key, v_next);
@@ -334,7 +427,7 @@ begin
         raise exception 'KW_INVALID';
       end if;
 
-      if v_kind in ('father', 'mother', 'parent') then
+      if v_kind in ('father', 'mother') then
         perform public.kw_link_parent(v_next, v_cur, v_decl);
       elsif v_kind = 'child' then
         perform public.kw_link_parent(v_cur, v_next, v_decl);
@@ -355,23 +448,25 @@ begin
     update public.declarations set created_placeholders = v_placeholders where id = v_decl;
   end if;
 
-  -- confirmateurs éligibles de l'étape 1, par priorité
-  if exists (select 1 from public.profiles where person_id = v_target and status = 'approved') then
+  -- confirmateurs éligibles de l'étape 1, par priorité ; ni le déclarant ni la personne
+  -- qui agit ne peuvent confirmer leur propre déclaration
+  if v_target <> all (v_excluded)
+     and exists (select 1 from public.profiles where person_id = v_target and status = 'approved') then
     v_recipients := array[v_target];
   else
     select guardian_person_id into v_guardian from public.persons where id = v_target;
-    if v_guardian is not null and v_guardian <> p_declarer
+    if v_guardian is not null and v_guardian <> all (v_excluded)
        and exists (select 1 from public.profiles where person_id = v_guardian and status = 'approved') then
       v_recipients := array[v_guardian];
     else
       select array_agg(cf.relative_id order by cf.relative_id) into v_recipients
         from public.close_family cf
         join public.profiles pr on pr.person_id = cf.relative_id and pr.status = 'approved'
-       where cf.person_id = p_declarer and cf.relative_id not in (p_declarer, v_target);
+       where cf.person_id = p_declarer and cf.relative_id <> v_target and cf.relative_id <> all (v_excluded);
       if v_recipients is null then
         select array_agg(person_id order by person_id) into v_recipients
           from public.profiles
-         where role = 'admin' and status = 'approved' and person_id <> p_declarer;
+         where role = 'admin' and status = 'approved' and person_id <> all (v_excluded);
       end if;
     end if;
   end if;
@@ -391,6 +486,7 @@ $$;
 revoke execute on function
   public.kw_create_person(jsonb, uuid, text),
   public.kw_link_parent(uuid, uuid, uuid),
+  public.kw_relation_spec(text),
   public.submit_declaration(uuid, uuid, text, jsonb)
 from public, anon, authenticated;
 grant execute on function public.submit_declaration(uuid, uuid, text, jsonb) to authenticated;

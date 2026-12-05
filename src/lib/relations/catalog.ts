@@ -88,3 +88,5 @@ export function relationToPaths(code: RelationCode, opts: RelationOptions): Path
 export function relationNeedsVia(code: RelationCode): 'none' | 'optional' {
   return TEMPLATES[code].paths.some((p) => p.includes('via')) ? 'optional' : 'none';
 }
+
+export const RELATION_CODES = Object.keys(TEMPLATES) as RelationCode[];

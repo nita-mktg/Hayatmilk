@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { relationToPaths, type NewPerson, type RelationCode, type RelationOptions } from '../../src/lib/relations/catalog';
+import { RELATION_CODES, relationToPaths, type NewPerson, type RelationCode, type RelationOptions } from '../../src/lib/relations/catalog';
 import { startTestDb, type TestDb } from './harness';
 
 let db: TestDb;
@@ -157,14 +157,14 @@ describe('submit_declaration', () => {
     const before = await counts();
     await expect(declare(d, d.person, c, 'son', { targetId: c })).rejects.toThrow(/KW_PARENT_EXISTS/);
     // deux parents de sexe inconnu : un troisième est refusé aussi
-    const e = await person(null);
+    const e = await person('M');
     await parentOf(await person(null), e);
     await parentOf(await person(null), e);
     await expect(declare(d, d.person, e, 'son', { targetId: e })).rejects.toThrow(/KW_PARENT_EXISTS/);
     expect((await counts()).decl).toBe(before.decl);
   });
 
-  test('autre père déjà présent refusé, même père réutilisé sans doublon', async () => {
+  test('pères différents des deux côtés refusés, même père réutilisé sans doublon', async () => {
     const d = await member('Orphelin');
     const father = await person('M');
     await parentOf(father, d.person);
@@ -321,5 +321,141 @@ describe('submit_declaration', () => {
     expect(uncleParents.map((p) => p.sex)).toEqual(['F', 'M']);
     const [father] = await parentsOf(d.person);
     expect((await parentsOf(father.from_person)).map((p) => p.from_person)).toEqual(uncleParents.map((p) => p.from_person));
+  });
+
+  test('frère de Moussa sans parent connu côté déclarant : le père de Moussa devient le mien', async () => {
+    const d = await member('NouveauFrere');
+    const moussa = await person('M');
+    const father = await person('M');
+    await parentOf(father, moussa);
+    const decl = await declare(d, d.person, moussa, 'brother', { targetId: moussa });
+    const [row] = await db.query<{ created_placeholders: string[] }>(
+      'select created_placeholders from declarations where id = $1',
+      [decl],
+    );
+    expect(row.created_placeholders).toHaveLength(1);
+    const mine = await parentsOf(d.person);
+    expect(mine.find((p) => p.sex === 'M')?.from_person).toBe(father);
+    expect(mine.find((p) => p.sex === 'F')?.from_person).toBe(row.created_placeholders[0]);
+    expect((await parentsOf(moussa)).map((p) => p.from_person)).toEqual(mine.map((p) => p.from_person));
+  });
+
+  test('neveu sans intermédiaire : réutilise le frère existant', async () => {
+    const d = await member('Oncle');
+    const father = await person('M');
+    await parentOf(father, d.person);
+    const brother = await person('M');
+    await parentOf(father, brother);
+    const t = await person('M');
+    await parentOf(brother, t);
+    const decl = await declare(d, d.person, t, 'nephew', { targetId: t });
+    const [row] = await db.query<{ created_placeholders: string[] }>(
+      'select created_placeholders from declarations where id = $1',
+      [decl],
+    );
+    expect((await parentsOf(t)).map((p) => p.from_person)).toEqual([brother]);
+    // seule la mère commune est à compléter, et elle devient aussi la mère du frère
+    expect(row.created_placeholders).toHaveLength(1);
+    expect((await parentsOf(brother)).map((p) => p.from_person)).toEqual(
+      [row.created_placeholders[0], father],
+    );
+  });
+
+  test('neveu sans intermédiaire : le parent à compléter prend le sexe complémentaire', async () => {
+    const d = await member('Tante', 'F');
+    const t = await person('F');
+    const mother = await person('F');
+    await parentOf(mother, t);
+    await declare(d, d.person, t, 'niece', { targetId: t });
+    const parents = await parentsOf(t);
+    expect(parents.map((p) => p.sex)).toEqual(['F', 'M']);
+    expect(parents.find((p) => p.sex === 'M')?.is_placeholder).toBe(true);
+  });
+
+  test('neveu sans intermédiaire : deux parents étrangers déjà présents refusé', async () => {
+    const d = await member('Etranger');
+    const t = await person('M');
+    await parentOf(await person('M'), t);
+    await parentOf(await person('F'), t);
+    const before = await counts();
+    await expect(declare(d, d.person, t, 'nephew', { targetId: t })).rejects.toThrow(/KW_PARENT_EXISTS/);
+    expect(await counts()).toEqual(before);
+  });
+
+  test('la personne qui agit ne reçoit jamais la demande : gardien', async () => {
+    const g = await member('GardienDouble');
+    const ward = await person('M', g.person);
+    const t = await person('F', g.person);
+    const decl = await declare(g, ward, t, 'mother', { targetId: t });
+    const got = (await requests(decl)).map((r) => r.recipient_person);
+    expect(got).not.toContain(g.person);
+    expect(got).not.toContain(ward);
+    // les fiches créées dans l'appel sont rattachées à la personne qui agit
+    const decl2 = await declare(g, ward, null, 'son', {
+      newTarget: { names: [{ script: 'latin', given_name: 'Petit' }], sex: 'M' },
+    });
+    const [{ guardian_person_id, created_by }] = await db.query<{ guardian_person_id: string; created_by: string }>(
+      'select p.guardian_person_id, p.created_by from declarations d join persons p on p.id = d.target_person where d.id = $1',
+      [decl2],
+    );
+    expect({ guardian_person_id, created_by }).toEqual({ guardian_person_id: g.person, created_by: g.person });
+    expect((await requests(decl2)).map((r) => r.recipient_person)).not.toContain(g.person);
+  });
+
+  test('la personne qui agit ne reçoit jamais la demande : administrateur', async () => {
+    const adm = await member('AdminActif', 'M', 'admin');
+    const other = await member('AdminAutre', 'F', 'admin');
+    const x = await person('M');
+    const t = await person('M');
+    const decl = await declare(adm, x, t, 'father', { targetId: t });
+    const got = (await requests(decl)).map((r) => r.recipient_person);
+    expect(got).toContain(other.person);
+    expect(got).not.toContain(adm.person);
+  });
+
+  test('chemins ne correspondant pas au code refusés', async () => {
+    const d = await member('Tricheur');
+    const t = await person('M');
+    const third = await person('M');
+    const send = (code: string, target: string, paths: unknown) =>
+      db.as(d.user).query('select submit_declaration($1, $2, $3, $4::jsonb)', [d.person, target, code, JSON.stringify(paths)]);
+    // « frère » ne peut pas cacher un lien de filiation directe
+    await expect(send('brother', t, relationToPaths('son', { targetId: t }))).rejects.toThrow(/KW_INVALID/);
+    // ni un intermédiaire imposé là où le gabarit n'en prévoit pas
+    await expect(
+      send('brother', t, [
+        [{ step: 'father', person: third, new_person: null }, { step: 'child', person: t, new_person: null }],
+        [{ step: 'mother', person: null, new_person: null }, { step: 'child', person: t, new_person: null }],
+      ]),
+    ).rejects.toThrow(/KW_INVALID/);
+    // ni deux intermédiaires différents pour un même neveu
+    await expect(
+      send('nephew', t, [
+        [{ step: 'father', person: null, new_person: null }, { step: 'child', person: third, new_person: null }, { step: 'child', person: t, new_person: null }],
+        [{ step: 'mother', person: null, new_person: null }, { step: 'child', person: null, new_person: null }, { step: 'child', person: t, new_person: null }],
+      ]),
+    ).rejects.toThrow(/KW_INVALID/);
+    expect(await db.query('select 1 from relationships where to_person = $1 or from_person = $1', [third])).toHaveLength(0);
+  });
+
+  test('sexe de la cible incompatible avec le code refusé', async () => {
+    const d = await member('Sexe');
+    const girl = await person('F');
+    const boy = await person('M');
+    await expect(declare(d, d.person, girl, 'brother', { targetId: girl })).rejects.toThrow(/KW_INVALID/);
+    await expect(declare(d, d.person, boy, 'daughter', { targetId: boy })).rejects.toThrow(/KW_INVALID/);
+    await expect(declare(d, d.person, boy, 'wife', { targetId: boy })).rejects.toThrow(/KW_INVALID/);
+    // cousin : tout sexe
+    await declare(d, d.person, girl, 'cousin_maternal', { targetId: girl });
+  });
+
+  test('le gabarit serveur correspond au catalogue client', async () => {
+    for (const code of RELATION_CODES) {
+      const tokens = relationToPaths(code, { targetId: 'T', via: 'V' }).map((path) =>
+        path.map((s) => (s.person === 'V' ? 'via' : s.step)),
+      );
+      const [{ spec }] = await db.query<{ spec: { paths: string[][] } }>('select kw_relation_spec($1) as spec', [code]);
+      expect(spec.paths, code).toEqual(tokens);
+    }
   });
 });
