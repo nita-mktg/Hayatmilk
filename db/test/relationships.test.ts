@@ -382,6 +382,18 @@ describe('submit_declaration', () => {
     expect(await counts()).toEqual(before);
   });
 
+  test('pupille devenue membre approuvé : le gardien ne déclare plus pour elle', async () => {
+    const g = await member('TuteurSortant');
+    const ward = await person('M', g.person);
+    const t = await person('F');
+    const user = await db.createUser(`+2279200${String(++phoneSeq).padStart(4, '0')}`);
+    await db.query(
+      "insert into profiles (user_id, person_id, status, consent_at) values ($1, $2, 'approved', now())",
+      [user, ward],
+    );
+    await expect(declare(g, ward, t, 'mother', { targetId: t })).rejects.toThrow(/KW_FORBIDDEN/);
+  });
+
   test('la personne qui agit ne reçoit jamais la demande : gardien', async () => {
     const g = await member('GardienDouble');
     const ward = await person('M', g.person);

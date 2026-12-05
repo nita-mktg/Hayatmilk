@@ -389,6 +389,85 @@ describe('update_person', () => {
   });
 });
 
+/** Donne à une fiche sous tutelle son propre profil approuvé (la pupille reprend le contrôle). */
+async function approveWard(ward: string): Promise<Member> {
+  const user = await db.createUser(`+2279500${String(++phoneSeq).padStart(4, '0')}`);
+  const [{ id }] = await db.query<{ id: string }>(
+    "insert into profiles (user_id, person_id, status, consent_at) values ($1, $2, 'approved', now()) returning id",
+    [user, ward],
+  );
+  await db.as(user).query('select switch_profile($1, null)', [id]);
+  return { user, person: ward, profile: id };
+}
+
+describe('pupille approuvée : fin des droits du gardien', () => {
+  test('le gardien ne peut plus modifier ni voir les champs none', async () => {
+    const guardian = await member('Guardian');
+    const ward = await person({ guardian: guardian.person, birthYear: adultYear });
+    await updatePrivate(guardian, ward, { phone: '+22790000006' });
+    await updateVisibility(guardian, ward, { phone: 'none' });
+    expect((await card(guardian, ward))!.phone).toBe('+22790000006');
+
+    const me = await approveWard(ward);
+    expect((await card(guardian, ward))!.phone).toBeNull();
+    expect((await card(me, ward))!.phone).toBe('+22790000006');
+    await expect(updatePerson(guardian, ward, { birth_year: 1990 })).rejects.toThrow(/KW_FORBIDDEN/);
+    await expect(updatePrivate(guardian, ward, { phone: '0' })).rejects.toThrow(/KW_FORBIDDEN/);
+    await expect(updateVisibility(guardian, ward, { phone: 'all' })).rejects.toThrow(/KW_FORBIDDEN/);
+    const [{ ok }] = await db.as(guardian.user).query<{ ok: boolean }>('select kw_can_edit_person($1) as ok', [ward]);
+    expect(ok).toBe(false);
+    // l'intéressé, lui, peut
+    await updatePerson(me, ward, { birth_year: adultYear - 1 });
+    await updateVisibility(me, ward, { phone: 'close' });
+  });
+});
+
+describe('kw_can_read_photo (lecture du bucket photos)', () => {
+  async function canRead(viewer: Member, name: string) {
+    const [{ ok }] = await db.as(viewer.user).query<{ ok: boolean }>('select kw_can_read_photo($1) as ok', [name]);
+    return ok;
+  }
+
+  test('photo de profil lisible par tout membre actif, autres fichiers selon le réglage photos', async () => {
+    const { owner, sibling, cousin2 } = await family();
+    const profile = `${owner.person}/profil.jpg`;
+    const other = `${owner.person}/a.jpg`;
+    await updatePerson(owner, owner.person, { photo_path: profile });
+
+    expect(await canRead(cousin2, profile)).toBe(true);
+    expect(await canRead(cousin2, other)).toBe(false);
+    expect(await canRead(sibling, profile)).toBe(true);
+    expect(await canRead(sibling, other)).toBe(true);
+    expect(await canRead(owner, other)).toBe(true);
+
+    await updateVisibility(owner, owner.person, { photos: 'all' });
+    expect(await canRead(cousin2, other)).toBe(true);
+
+    // noms mal formés
+    expect(await canRead(sibling, 'pas-un-uuid/a.jpg')).toBe(false);
+    expect(await canRead(sibling, owner.person)).toBe(false);
+    const [{ ok }] = await db.as(sibling.user).query<{ ok: boolean }>('select kw_can_read_photo(null) as ok');
+    expect(ok).toBe(false);
+  });
+
+  test('photo supplémentaire d’un mineur : jamais lisible hors famille proche, même réglée à all', async () => {
+    const guardian = await member('Guardian');
+    const stranger = await member('Stranger');
+    const minor = await person({ guardian: guardian.person, birthYear: thisYear - 10 });
+    await updateVisibility(guardian, minor, { photos: 'all' });
+    expect(await canRead(stranger, `${minor}/extra.jpg`)).toBe(false);
+    expect(await canRead(guardian, `${minor}/extra.jpg`)).toBe(true);
+  });
+
+  test('profil en attente : rien de lisible', async () => {
+    const { owner } = await family();
+    await updatePerson(owner, owner.person, { photo_path: `${owner.person}/profil.jpg` });
+    const pending = await member('Pending', { status: 'pending' });
+    expect(await canRead(pending, `${owner.person}/profil.jpg`)).toBe(false);
+    expect(await canRead(pending, `${owner.person}/a.jpg`)).toBe(false);
+  });
+});
+
 describe('get_tree_window', () => {
   test('les fiches de la fenêtre sont celles de person_card (champs masqués compris)', async () => {
     const { owner, sibling, cousin2 } = await family();
