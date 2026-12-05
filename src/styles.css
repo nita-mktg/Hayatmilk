@@ -1,0 +1,45 @@
+@font-face {
+  font-family: 'Noto Sans Tifinagh';
+  src: url('/fonts/NotoSansTifinagh-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+2D30-2D7F, U+2D80-2DDF;
+}
+
+:root {
+  --font-base: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-tifinagh: 'Noto Sans Tifinagh', var(--font-base);
+  --color-accent: #1f6f5c;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-base);
+}
+
+/* Tamasheq : la police tifinagh passe en premier. */
+html[lang='tmh'] body {
+  font-family: var(--font-tifinagh);
+}
+
+/* Noms : isolés de l'algorithme bidirectionnel, police tifinagh toujours disponible. */
+bdi,
+.name {
+  unicode-bidi: isolate;
+}
+.name-tifinagh {
+  font-family: var(--font-tifinagh);
+}
+
+main {
+  padding-inline: 1rem;
+  padding-block: 0.5rem;
+}
+
+.app-nav {
+  display: flex;
+  gap: 1rem;
+  padding-inline: 1rem;
+  padding-block: 0.5rem;
+  border-block-end: 1px solid #ddd;
+}
