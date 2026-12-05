@@ -71,7 +71,9 @@ export async function startTestDb(): Promise<TestDb> {
 
   let pool: pg.Pool | undefined;
   try {
-    pgRun('initdb', ['-D', data, '-A', 'trust', '-U', 'postgres', '-E', 'UTF8', '--no-sync']);
+    // Classification des caractères Unicode comme sur Supabase (C.UTF-8) : sans elle, pg_trgm
+    // ignore les lettres arabes et tifinagh (aucun trigramme).
+    pgRun('initdb', ['-D', data, '-A', 'trust', '-U', 'postgres', '-E', 'UTF8', '--lc-ctype=C.UTF-8', '--no-sync']);
     pgRun('pg_ctl', [
       'start', '-D', data, '-w',
       '-l', join(dir, 'pg.log'),

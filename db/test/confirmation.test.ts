@@ -454,7 +454,7 @@ describe('my_pending_requests', () => {
 
     // pupille sans profil : la demande apparaît chez le gardien
     const ward = await person('F', kid1.person);
-    await db.query('insert into confirmation_requests (declaration_id, recipient_person, step) values ($1, $2, 1)', [
+    await db.query('insert into confirmation_requests (declaration_id, recipient_person, step) values ($1, $2, 2)', [
       decl,
       ward,
     ]);
