@@ -1,5 +1,19 @@
-import Placeholder from '../../components/Placeholder';
+import { useTranslation } from 'react-i18next';
+import { useSession } from './useSession';
 
 export default function WaitingPage() {
-  return <Placeholder titleKey="page.waiting" />;
+  const { t } = useTranslation();
+  const { status, changeProfile, signOut } = useSession();
+  return (
+    <main>
+      <h1>{t('page.waiting')}</h1>
+      <p>{status === 'suspended' ? t('waiting.suspended') : t('waiting.body')}</p>
+      <button type="button" onClick={changeProfile}>
+        {t('waiting.change')}
+      </button>
+      <button type="button" onClick={() => void signOut()}>
+        {t('auth.sign_out')}
+      </button>
+    </main>
+  );
 }

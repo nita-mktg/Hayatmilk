@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import LoginPage from './features/auth/LoginPage';
-import ProfilesPage from './features/auth/ProfilesPage';
+import ProfilePicker from './features/auth/ProfilePicker';
 import RegisterPage from './features/auth/RegisterPage';
 import WaitingPage from './features/auth/WaitingPage';
 import TreePage from './features/tree/TreePage';
@@ -11,6 +11,8 @@ import NotificationsPage from './features/notifications/NotificationsPage';
 import KinshipPage from './features/kinship/KinshipPage';
 import SettingsPage from './features/settings/SettingsPage';
 import AdminPage from './features/admin/AdminPage';
+import SessionProvider from './features/auth/SessionProvider';
+import SessionGate from './features/auth/SessionGate';
 import JoinPage from './features/join/JoinPage';
 
 export function AppRoutes() {
@@ -26,7 +28,7 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<Navigate to="/tree" replace />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/profiles" element={<ProfilesPage />} />
+        <Route path="/profiles" element={<ProfilePicker />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/waiting" element={<WaitingPage />} />
         <Route path="/tree/:personId?" element={<TreePage />} />
@@ -45,7 +47,11 @@ export function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AppRoutes />
+      <SessionProvider>
+        <SessionGate>
+          <AppRoutes />
+        </SessionGate>
+      </SessionProvider>
     </BrowserRouter>
   );
 }
