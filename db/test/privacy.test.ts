@@ -147,6 +147,32 @@ describe('delete_my_profile', () => {
     expect(n).toBeGreaterThan(0);
   });
 
+  test('suppression après rattachement : l’historique d’avant la fusion est anonymisé aussi', async () => {
+    const admin = await member('Administrateur');
+    await db.query("update profiles set role = 'admin' where id = $1", [admin.profile]);
+    const [{ id: existing }] = await db.query<{ id: string }>("insert into persons (sex) values ('M') returning id");
+    await db.query("insert into person_names (person_id, script, given_name) values ($1, 'latin', 'Ancienfiche')", [existing]);
+    await db.query("insert into person_private (person_id, city) values ($1, 'Villeancienne')", [existing]);
+    const user = await db.createUser('+22797999999');
+    const [{ id: profile }] = await db
+      .as(user)
+      .query<{ id: string }>('select register_profile($1::jsonb, $2, $3, $4::jsonb) as id', [
+        JSON.stringify([{ script: 'latin', given_name: 'Nouveaunom' }]),
+        'M',
+        adultYear,
+        JSON.stringify({ city: 'Villeinscription' }),
+      ]);
+    await db.as(user).query('select switch_profile($1, null)', [profile]);
+    await db.as(admin.user).query('select admin_decide_profile($1, true, $2)', [profile, existing]);
+
+    await db.as(user).query('select delete_my_profile($1)', [profile]);
+
+    const leaks = await db.query(
+      "select id from audit_log where concat(before::text, after::text) ~ 'Villeinscription|Villeancienne|Nouveaunom|Ancienfiche'",
+    );
+    expect(leaks).toHaveLength(0);
+  });
+
   test('suppression : seulement un profil du compte, sélectionné ou sans PIN', async () => {
     const a = await member('Aghali');
     const other = await member('Autre');

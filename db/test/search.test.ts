@@ -203,6 +203,22 @@ describe('merge_persons', () => {
     await expect(adminMerge(admin, keep, drop)).rejects.toThrow(/KW_PARENT_EXISTS/);
   });
 
+  test('merge_persons : une fiche qui a un profil (même en attente) ne reçoit pas de gardien', async () => {
+    const admin = await member('Admin', 'M', 'admin');
+    const guardian = await member('Gardien');
+    const adult = await member('Adulte');
+    await db.query("update profiles set status = 'pending' where person_id = $1", [adult.person]);
+    const ward = await person([{ script: 'latin', given_name: 'Adulte', family_name: 'Ag Membre' }]);
+    await db.query('update persons set guardian_person_id = $2 where id = $1', [ward, guardian.person]);
+
+    await adminMerge(admin, adult.person, ward);
+
+    const [{ g }] = await db.query<{ g: string | null }>('select guardian_person_id as g from persons where id = $1', [
+      adult.person,
+    ]);
+    expect(g).toBeNull();
+  });
+
   test('merge_persons : admin seulement, ni deux comptes, ni la même fiche', async () => {
     const admin = await member('Admin', 'M', 'admin');
     const a = await member('Compte1');

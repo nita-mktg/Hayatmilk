@@ -31,7 +31,8 @@ $$;
 -- PIN (switch_profile le sélectionnerait sans contrôle). Supprime données privées, réglages,
 -- notifications et profil ; la fiche reste dans l'arbre comme fiche sans compte (noms et liens
 -- conservés, photo retirée, sans gardien). Dans audit_log, before/after des lignes de cette
--- personne (fiche, noms, données privées, réglages, profil) deviennent {"anonymized": true}.
+-- personne et des fiches fusionnées en elle (fiche, noms, données privées, réglages, profil) deviennent
+-- {"anonymized": true}.
 -- Les fichiers du bucket photos sont à supprimer par le client (API Storage).
 create function public.delete_my_profile(p_profile uuid)
 returns void
@@ -42,6 +43,7 @@ declare
   v_person uuid;
   v_pin text;
   v_active uuid;
+  v_persons uuid[];
 begin
   select person_id, pin_hash into v_person, v_pin from profiles where id = p_profile and user_id = v_user;
   if v_user is null or not found then
@@ -61,12 +63,23 @@ begin
   delete from profiles where id = p_profile;
   update persons set photo_path = null, guardian_person_id = null, updated_at = now() where id = v_person;
 
+  -- la personne et les fiches fusionnées en elle (récursivement, d'après les lignes 'merge')
+  with recursive m (id) as (
+    select v_person
+    union
+    select (a.after ->> 'dropped')::uuid
+      from audit_log a join m on a.row_id = m.id
+     where a.table_name = 'persons' and a.action = 'merge' and a.after ? 'dropped'
+  )
+  select array_agg(id) into v_persons from m;
+
   update audit_log
      set before = case when before is not null then '{"anonymized": true}'::jsonb end,
          after = case when after is not null then '{"anonymized": true}'::jsonb end
-   where (table_name in ('persons', 'person_private', 'visibility_settings') and row_id = v_person)
+   where (table_name in ('persons', 'person_private', 'visibility_settings') and row_id = any(v_persons))
+      or (table_name = 'profiles' and row_id = p_profile)
       or (table_name in ('person_names', 'profiles')
-          and (before ->> 'person_id' = v_person::text or after ->> 'person_id' = v_person::text));
+          and ((before ->> 'person_id')::uuid = any(v_persons) or (after ->> 'person_id')::uuid = any(v_persons)));
 end
 $$;
 

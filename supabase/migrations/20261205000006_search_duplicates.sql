@@ -159,7 +159,8 @@ begin
   delete from relationships
    where (from_person = p_keep and to_person = p_drop) or (from_person = p_drop and to_person = p_keep);
 
-  -- fiche conservée : champs vides complétés ; un profil reporté met fin à la tutelle
+  -- fiche conservée : champs vides complétés ; une fiche qui a un profil (quel que soit son statut)
+  -- n'a pas de gardien
   update persons set
     sex = coalesce(v_keep.sex, v_drop.sex),
     birth_year = coalesce(v_keep.birth_year, v_drop.birth_year),
@@ -167,7 +168,8 @@ begin
     is_deceased = v_keep.is_deceased or v_drop.is_deceased,
     is_placeholder = v_keep.is_placeholder and v_drop.is_placeholder,
     guardian_person_id = case
-      when v_drop_profile or v_keep.guardian_person_id = p_drop then null
+      when v_drop_profile or exists (select 1 from profiles where person_id = p_keep)
+           or v_keep.guardian_person_id = p_drop then null
       else coalesce(v_keep.guardian_person_id, nullif(v_drop.guardian_person_id, p_keep)) end,
     updated_at = now()
   where id = p_keep;
