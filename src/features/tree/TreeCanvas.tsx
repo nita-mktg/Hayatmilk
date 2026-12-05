@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { layoutTree } from '../../lib/tree/layout';
+import { clientDeltaToUnits } from '../../lib/tree/viewport';
 import type { PersonCard, TreeWindow } from '../../lib/tree/types';
 import DetailsPanel from './DetailsPanel';
 import PersonNode, { CARD_H, CARD_W } from './PersonNode';
@@ -28,6 +29,7 @@ export default function TreeCanvas({ win, centerId, dir }: { win: TreeWindow; ce
   const maxY = Math.max(0, ...ys) + CARD_H / 2 + MARGIN;
 
   // Déplacement (1 doigt) et pincement (2 doigts) par évènements pointeur.
+  const svgRef = useRef<SVGSVGElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(0);
   const pinch = useRef(0);
@@ -43,7 +45,18 @@ export default function TreeCanvas({ win, centerId, dir }: { win: TreeWindow; ce
     pointers.current.set(e.pointerId, cur);
     if (pointers.current.size === 1) {
       moved.current += Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y);
-      if (moved.current > DRAG_THRESHOLD) setView((v) => ({ ...v, x: v.x + cur.x - prev.x, y: v.y + cur.y - prev.y }));
+      if (moved.current > DRAG_THRESHOLD) {
+        const el = svgRef.current;
+        const d = clientDeltaToUnits(
+          cur.x - prev.x,
+          cur.y - prev.y,
+          maxX - minX,
+          maxY - minY,
+          el?.clientWidth ?? 0,
+          el?.clientHeight ?? 0,
+        );
+        setView((v) => ({ ...v, x: v.x + d.dx, y: v.y + d.dy }));
+      }
     } else if (pointers.current.size === 2) {
       moved.current = DRAG_THRESHOLD + 1;
       const [a, b] = [...pointers.current.values()];
@@ -63,6 +76,7 @@ export default function TreeCanvas({ win, centerId, dir }: { win: TreeWindow; ce
   return (
     <div className="tree-canvas">
       <svg
+        ref={svgRef}
         className="tree-svg"
         viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`}
         preserveAspectRatio="xMidYMid meet"

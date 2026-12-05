@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import '../../i18n';
 import i18n from '../../i18n';
@@ -84,4 +84,21 @@ test('détails ouvre la fiche avec le lien de parenté', () => {
   fireEvent.click(screen.getAllByRole('button', { name: 'Détails' })[0]);
   const link = screen.getByRole('link', { name: 'Quel est notre lien ?' });
   expect(link.getAttribute('href')).toMatch(/^\/kinship\//);
+});
+
+test('appui long ouvre la fiche, mais pas après un déplacement', () => {
+  vi.useFakeTimers();
+  try {
+    setup();
+    const node = screen.getByTestId('node-f');
+    fireEvent.pointerDown(node, { clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(node, { clientX: 120, clientY: 100 });
+    act(() => void vi.advanceTimersByTime(600));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.pointerDown(node, { clientX: 100, clientY: 100 });
+    act(() => void vi.advanceTimersByTime(600));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
 });

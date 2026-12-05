@@ -7,6 +7,7 @@ import type { PersonCard } from '../../lib/tree/types';
 export const CARD_W = 140;
 export const CARD_H = 96;
 const LONG_PRESS_MS = 500;
+const LONG_PRESS_SLOP = 8;
 
 function initials(p: PersonCard): string {
   const n = p.names[0];
@@ -49,6 +50,7 @@ export default function PersonNode({ person, isCenter, cx, cy, wasDragged, onSel
   const photo = usePhotoUrl(person.photo_path);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const longPressed = useRef(false);
+  const origin = useRef({ x: 0, y: 0 });
   const cancel = () => clearTimeout(timer.current);
   useEffect(() => cancel, []);
 
@@ -62,10 +64,14 @@ export default function PersonNode({ person, isCenter, cx, cy, wasDragged, onSel
         onPointerDown={(e) => {
           if ((e.target as HTMLElement).closest('button')) return;
           longPressed.current = false;
+          origin.current = { x: e.clientX, y: e.clientY };
           timer.current = setTimeout(() => {
             longPressed.current = true;
             onDetails(person);
           }, LONG_PRESS_MS);
+        }}
+        onPointerMove={(e) => {
+          if (Math.hypot(e.clientX - origin.current.x, e.clientY - origin.current.y) > LONG_PRESS_SLOP) cancel();
         }}
         onPointerUp={cancel}
         onPointerLeave={cancel}

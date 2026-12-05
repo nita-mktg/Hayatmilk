@@ -139,5 +139,6 @@
   "tree.city": "المدينة",
   "tree.country": "البلد",
   "tree.phone": "الهاتف",
-  "tree.zoomHint": "اقرص للتكبير واسحب للتحريك."
+  "tree.zoomHint": "اقرص للتكبير واسحب للتحريك.",
+  "tree.searchError": "فشل البحث."
 }

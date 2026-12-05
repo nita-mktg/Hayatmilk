@@ -141,5 +141,6 @@
   "tree.city": "Ville",
   "tree.country": "Pays",
   "tree.phone": "Téléphone",
-  "tree.zoomHint": "Pincez pour zoomer, glissez pour déplacer."
+  "tree.zoomHint": "Pincez pour zoomer, glissez pour déplacer.",
+  "tree.searchError": "La recherche a échoué."
 }

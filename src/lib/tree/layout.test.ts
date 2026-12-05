@@ -103,4 +103,15 @@ describe('layoutTree', () => {
     expect(r.edges).toContainEqual({ from: 'a', to: 'b', kind: 'parent_of', status: 'declared' });
     expect(r.edges).toContainEqual({ from: 'a', to: 'c', kind: 'parent_of', status: 'disputed' });
   });
+
+  test('deux conjoints sont chacun voisin immédiat de la personne commune', () => {
+    const w: TreeWindow = {
+      persons: [P('c', 1970), P('s1'), P('s2'), P('k1', 2000), P('k2', 2002)],
+      links: [spouse('c', 's1'), spouse('c', 's2'), parent('c', 'k1'), parent('s1', 'k1'), parent('c', 'k2'), parent('s2', 'k2')],
+    };
+    const r = layoutTree(w, 'c', 'ltr');
+    expect(Math.abs(pos(r, 'c').x - pos(r, 's1').x)).toBe(1);
+    expect(Math.abs(pos(r, 'c').x - pos(r, 's2').x)).toBe(1);
+    expect(new Set(r.nodes.filter((x) => x.y === 0).map((x) => x.x)).size).toBe(3);
+  });
 });

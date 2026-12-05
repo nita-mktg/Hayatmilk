@@ -94,9 +94,18 @@ export function layoutTree(win: TreeWindow, centerId: string, dir: 'ltr' | 'rtl'
       }
       const withParents = comp.filter((m) => desiredOf(m) !== null).sort(cmp);
       const without = comp.filter((m) => desiredOf(m) === null).sort(cmp);
+      // Un conjoint multiple au milieu : chaque conjoint est voisin immédiat de la personne commune.
+      let members = [...withParents, ...without];
+      if (members.length > 2) {
+        const inComp = (a: string, b: string) => (spousesOf.get(a) ?? []).includes(b);
+        const count = (m: string) => members.filter((o) => o !== m && inComp(m, o)).length;
+        const hub = members.reduce((best, m) => (count(m) > count(best) ? m : best), members[0]);
+        const others = members.filter((m) => m !== hub);
+        members = [...others.filter((_, i) => i % 2 === 0), hub, ...others.filter((_, i) => i % 2 === 1)];
+      }
       const ds = withParents.map((m) => desiredOf(m)!);
       units.push({
-        members: [...withParents, ...without],
+        members,
         desired: ds.length ? ds.reduce((a, b) => a + b, 0) / ds.length : null,
       });
     }
