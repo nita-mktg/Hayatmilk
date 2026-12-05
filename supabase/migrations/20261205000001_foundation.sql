@@ -1,14 +1,15 @@
 -- Fondations : personnes, noms, comptes, profils, audit.
 
-create extension if not exists pgcrypto;
-create extension if not exists pg_trgm;
-create extension if not exists unaccent;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+create extension if not exists pg_trgm with schema extensions;
+create extension if not exists unaccent with schema extensions;
 
 -- ---------------------------------------------------------------- normalisation
 
 create function public.immutable_unaccent(text) returns text
 language sql immutable strict parallel safe
-as $$ select public.unaccent('public.unaccent'::regdictionary, $1) $$;
+as $$ select extensions.unaccent('extensions.unaccent'::regdictionary, $1) $$;
 
 create function public.normalize_name(p_name text) returns text
 language sql immutable parallel safe
@@ -47,7 +48,7 @@ create table public.person_names (
   ) stored
 );
 create index person_names_person_idx on public.person_names (person_id);
-create index person_names_trgm_idx on public.person_names using gin (name_normalized gin_trgm_ops);
+create index person_names_trgm_idx on public.person_names using gin (name_normalized extensions.gin_trgm_ops);
 
 create table public.accounts (
   user_id uuid primary key references auth.users (id),
@@ -116,8 +117,8 @@ begin
     tg_table_name,
     coalesce((case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end ->> 'id')::uuid, null),
     lower(tg_op),
-    case when tg_op in ('UPDATE', 'DELETE') then to_jsonb(old) end,
-    case when tg_op in ('INSERT', 'UPDATE') then to_jsonb(new) end
+    case when tg_op in ('UPDATE', 'DELETE') then to_jsonb(old) - 'pin_hash' end,
+    case when tg_op in ('INSERT', 'UPDATE') then to_jsonb(new) - 'pin_hash' end
   );
   return null;
 end
@@ -161,7 +162,7 @@ grant select (id, user_id, person_id, status, role, locale, consent_at, registra
 create function public.register_profile(
   p_names jsonb, p_sex text, p_birth_year int, p_registration jsonb, p_pin text default null
 ) returns uuid
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_user uuid := auth.uid();
@@ -223,7 +224,7 @@ as $$
 $$;
 
 create function public.switch_profile(p_profile_id uuid, p_pin text default null) returns void
-language plpgsql security definer set search_path = public
+language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_user uuid := auth.uid();

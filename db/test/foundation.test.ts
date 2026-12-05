@@ -140,4 +140,64 @@ describe('fondations', () => {
     );
     expect(rows.map((r) => r.action)).toEqual(['insert', 'update']);
   });
+
+  test('l’audit ne contient jamais pin_hash', async () => {
+    const u = await db.createUser('+22791000013');
+    await register(u, 'Pinned', '4321');
+    const rows = await db.query(
+      "select 1 from audit_log where before::text like '%pin_hash%' or after::text like '%pin_hash%'",
+    );
+    expect(rows).toHaveLength(0);
+    expect(await db.query("select 1 from audit_log where table_name = 'profiles'")).not.toHaveLength(0);
+  });
+
+  test('profil suspendu après sélection : plus aucune lecture', async () => {
+    const u = await db.createUser('+22791000014');
+    const p = await register(u, 'Suspendu');
+    await db.query("update profiles set status = 'approved' where id = $1", [p]);
+    await db.as(u).query('select switch_profile($1, null)', [p]);
+    expect((await db.as(u).query<{ n: number }>('select count(*)::int as n from persons'))[0].n).toBeGreaterThan(0);
+    await db.query("update profiles set status = 'suspended' where id = $1", [p]);
+    const [n] = await db.as(u).query<{ n: number; pe: string | null }>(
+      'select (select count(*)::int from persons) as n, current_person_id() as pe',
+    );
+    expect(n.n).toBe(0);
+    expect(n.pe).toBeNull();
+  });
+
+  test('profil rejeté ne lit rien', async () => {
+    const u = await db.createUser('+22791000015');
+    const p = await register(u, 'Rejete');
+    await db.query("update profiles set status = 'rejected' where id = $1", [p]);
+    await db.as(u).query('select switch_profile($1, null)', [p]);
+    const [n] = await db.as(u).query<{ n: number }>('select count(*)::int as n from persons');
+    expect(n.n).toBe(0);
+  });
+
+  test('un échec de switch_profile laisse le profil actif inchangé', async () => {
+    const u = await db.createUser('+22791000016');
+    const p1 = await register(u, 'Premier');
+    const p2 = await register(u, 'Second', '1234');
+    await db.as(u).query('select switch_profile($1, null)', [p1]);
+    await expect(db.as(u).query('select switch_profile($1, $2)', [p2, '9999'])).rejects.toThrow(/KW_BAD_PIN/);
+    const [acc] = await db.query<{ active_profile_id: string }>('select active_profile_id from accounts where user_id = $1', [u]);
+    expect(acc.active_profile_id).toBe(p1);
+  });
+
+  test('is_admin et lecture de audit_log réservés à un admin approuvé', async () => {
+    const adm = await db.createUser('+22791000017');
+    const mem = await db.createUser('+22791000018');
+    const pa = await register(adm, 'Admin');
+    const pm = await register(mem, 'Membre');
+    await db.query("update profiles set status = 'approved', role = 'admin' where id = $1", [pa]);
+    await db.query("update profiles set status = 'approved' where id = $1", [pm]);
+    await db.as(adm).query('select switch_profile($1, null)', [pa]);
+    await db.as(mem).query('select switch_profile($1, null)', [pm]);
+    const [a] = await db.as(adm).query<{ a: boolean }>('select is_admin() as a');
+    const [m] = await db.as(mem).query<{ a: boolean }>('select is_admin() as a');
+    expect(a.a).toBe(true);
+    expect(m.a).toBe(false);
+    expect((await db.as(adm).query('select * from audit_log')).length).toBeGreaterThan(0);
+    expect(await db.as(mem).query('select * from audit_log')).toHaveLength(0);
+  });
 });
