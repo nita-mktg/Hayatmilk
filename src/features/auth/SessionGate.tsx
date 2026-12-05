@@ -25,16 +25,28 @@ export function redirectFor(status: SessionStatus, profileCount: number, path: s
 /** Redirige selon l'état de la session (signed_out → /login, choose_profile → /profiles, pending → /waiting). */
 export default function SessionGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const { status, profiles, loading } = useSession();
+  const { status, profiles, loading, loadError, refresh } = useSession();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const target = loading ? null : redirectFor(status, profiles.length, pathname);
+  const target = loading || loadError ? null : redirectFor(status, profiles.length, pathname);
 
   useEffect(() => {
     if (target) void navigate(target, { replace: true });
   }, [target, navigate]);
 
   if (loading) return <p role="status">{t('app.loading')}</p>;
+  if (loadError) {
+    return (
+      <main>
+        <p role="alert">{t('session.load_error')}</p>
+        <button type="button" onClick={() => void refresh()}>
+          {t('session.retry')}
+        </button>
+      </main>
+    );
+  }
+  // Pas de rendu des pages protégées tant qu'une redirection est due.
+  if (target) return null;
   return <>{children}</>;
 }
 

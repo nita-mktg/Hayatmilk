@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { rpc } from '../../lib/supabase';
+import { KwError, rpc } from '../../lib/supabase';
 import { errorMessage } from './errorMessage';
 import { useSession } from './useSession';
 
@@ -39,8 +39,12 @@ export default function RegisterPage() {
       family_name: names[s].family.trim(),
     }));
     if (p_names.length === 0) return setError(t('register.names_required'));
+    if (!sex) return setError(t('register.sex_required'));
     const year = Number(birthYear);
-    if (!sex || !Number.isInteger(year)) return setError(errorMessage(t, { code: 'KW_INVALID' }));
+    const thisYear = new Date().getFullYear();
+    if (!birthYear.trim() || !Number.isInteger(year) || year < 1900 || year > thisYear)
+      return setError(t('register.birth_year_invalid'));
+    if (thisYear - year < 18) return setError(errorMessage(t, new KwError('KW_UNDERAGE')));
     if (!consent) return setError(t('register.consent_required'));
 
     const p_registration: Record<string, string> = {};

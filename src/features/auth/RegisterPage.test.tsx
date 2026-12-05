@@ -100,3 +100,41 @@ test('au moins un prénom est exigé', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Indiquez au moins un prénom.');
   expect(mocks.rpc).not.toHaveBeenCalledWith('register_profile', expect.anything());
 });
+
+test('moins de 18 ans : refus visible sans appel RPC', async () => {
+  setupRpc({ profiles: [] });
+  renderPage();
+  await fillForm(String(new Date().getFullYear() - 10));
+  fireEvent.click(screen.getByLabelText(/J'accepte que les informations/));
+  fireEvent.click(screen.getByRole('button', { name: "S'inscrire" }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Un profil est réservé aux personnes de 18 ans ou plus.',
+  );
+  expect(mocks.rpc).not.toHaveBeenCalledWith('register_profile', expect.anything());
+});
+
+test.each(['', '1850', String(new Date().getFullYear() + 1)])('année invalide « %s » : pas d’appel RPC', async (y) => {
+  setupRpc({ profiles: [] });
+  renderPage();
+  await fillForm(y);
+  fireEvent.click(screen.getByLabelText(/J'accepte que les informations/));
+  fireEvent.click(screen.getByRole('button', { name: "S'inscrire" }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Indiquez une année de naissance valide.');
+  expect(mocks.rpc).not.toHaveBeenCalledWith('register_profile', expect.anything());
+});
+
+test('sexe manquant : message dédié', async () => {
+  setupRpc({ profiles: [] });
+  renderPage();
+  await fillForm('1990');
+  fireEvent.click(screen.getByLabelText('Homme'));
+  // décocher n’existe pas pour une radio : on remonte un formulaire neuf sans choix
+  cleanup();
+  renderPage();
+  await screen.findByRole('button', { name: "S'inscrire" });
+  fill('Prénom (Écriture latine)', 'Aminata');
+  fill('Année de naissance', '1990');
+  fireEvent.click(screen.getByLabelText(/J'accepte que les informations/));
+  fireEvent.click(screen.getByRole('button', { name: "S'inscrire" }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Indiquez votre sexe.');
+});

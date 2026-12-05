@@ -4,9 +4,9 @@ import { SessionContext, type MyProfile, type SessionStatus, type SessionValue }
 
 const STORED_PROFILE = 'kw.profile';
 
-type State = { loading: boolean; signedIn: boolean; profiles: MyProfile[]; activeId: string | null; isAdmin: boolean };
+type State = { loading: boolean; signedIn: boolean; profiles: MyProfile[]; activeId: string | null; isAdmin: boolean; loadError: boolean };
 
-const INITIAL: State = { loading: true, signedIn: false, profiles: [], activeId: null, isAdmin: false };
+const INITIAL: State = { loading: true, loadError: false, signedIn: false, profiles: [], activeId: null, isAdmin: false };
 
 export default function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(INITIAL);
@@ -26,7 +26,7 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
         isAdmin = false;
       }
     }
-    return { loading: false, signedIn: true, profiles, activeId: profileId, isAdmin };
+    return { loading: false, loadError: false, signedIn: true, profiles, activeId: profileId, isAdmin };
   }, []);
 
   const deactivate = useCallback(() => {
@@ -41,15 +41,17 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
       if (alive.current) setState({ ...INITIAL, loading: false });
       return;
     }
-    let profiles: MyProfile[] = [];
+    let profiles: MyProfile[];
     try {
       profiles = await rpc<MyProfile[]>('my_profiles');
     } catch {
-      profiles = [];
+      deactivate();
+      if (alive.current) setState({ ...INITIAL, loading: false, loadError: true, signedIn: true });
+      return;
     }
     const stored = localStorage.getItem(STORED_PROFILE);
     const candidate = profiles.length === 1 ? profiles[0] : profiles.find((p) => p.profile_id === stored);
-    let next: State = { loading: false, signedIn: true, profiles, activeId: null, isAdmin: false };
+    let next: State = { loading: false, loadError: false, signedIn: true, profiles, activeId: null, isAdmin: false };
     if (candidate && !candidate.has_pin) {
       try {
         await rpc('switch_profile', { p_profile_id: candidate.profile_id, p_pin: null });
@@ -112,6 +114,7 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
       profile,
       isAdmin: state.isAdmin,
       loading: state.loading,
+      loadError: state.loadError,
       profiles: state.profiles,
       refresh,
       selectProfile,

@@ -17,6 +17,8 @@ export type SessionValue = {
   isAdmin: boolean;
   /** Chargement initial (ou après code SMS) en cours. */
   loading: boolean;
+  /** my_profiles a échoué : l'état des profils est inconnu (jamais traité comme « aucun profil »). */
+  loadError: boolean;
   /** Profils du compte courant (vide hors connexion). */
   profiles: MyProfile[];
   /** Relit la session et les profils, et choisit seul le profil si possible. */
@@ -34,6 +36,7 @@ export const SessionContext = createContext<SessionValue>({
   status: 'signed_out',
   isAdmin: false,
   loading: false,
+  loadError: false,
   profiles: [],
   refresh: noop,
   selectProfile: noop,

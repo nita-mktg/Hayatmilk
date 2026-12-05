@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useEffect } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import '@testing-library/jest-dom/vitest';
 import '../../i18n';
@@ -155,4 +156,39 @@ test('déconnexion : vide le cache et retourne à /login', async () => {
   expect(mocks.signOut).toHaveBeenCalled();
   expect(mocks.setCacheScope).toHaveBeenLastCalledWith(null);
   expect(localStorage.getItem('kw.profile')).toBeNull();
+});
+
+test('profil pending sur /tree : la page protégée n’est jamais montée', async () => {
+  const mounted = vi.fn();
+  function Spy() {
+    const path = useLocation().pathname;
+    useEffect(() => mounted(path), []); // eslint-disable-line react-hooks/exhaustive-deps
+    return <p>contenu protégé</p>;
+  }
+  localStorage.setItem('kw.profile', 'p1');
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  setupRpc({ profiles: [mkProfile({ status: 'pending' })] });
+  render(
+    <MemoryRouter initialEntries={['/tree']}>
+      <SessionProvider>
+        <SessionGate>
+          <Spy />
+        </SessionGate>
+        <Where />
+      </SessionProvider>
+    </MemoryRouter>,
+  );
+  await waitFor(() => expect(where()).toBe('/waiting'));
+  expect(mounted).not.toHaveBeenCalledWith('/tree');
+});
+
+test('my_profiles en échec : message et réessai, jamais /register', async () => {
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  mocks.rpc.mockRejectedValue(new KwError('KW_UNKNOWN'));
+  renderApp('/tree');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger vos profils');
+  expect(where()).toBe('/tree');
+  setupRpc({ profiles: [] });
+  fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+  await waitFor(() => expect(where()).toBe('/register'));
 });
