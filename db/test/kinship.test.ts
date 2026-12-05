@@ -450,6 +450,14 @@ describe('get_tree_window', () => {
       names: [{ script: 'arabic', given_name: 'محمد', family_name: null }],
       is_deceased: false,
       is_placeholder: false,
+      photo_path: null,
+      birth_year: null,
+      phone: null,
+      birth_date: null,
+      city: null,
+      country: null,
+      // le centre est le parent : photos (« close ») visibles, aucune encore
+      extra_photos: [],
     });
     // tous les liens entre personnes de la fenêtre, et seulement eux
     for (const l of w.links) {
