@@ -43,3 +43,88 @@ main {
   padding-block: 0.5rem;
   border-block-end: 1px solid #ddd;
 }
+
+/* Arbre */
+.tree-canvas {
+  position: relative;
+}
+.tree-svg {
+  width: 100%;
+  height: 60vh;
+  touch-action: none;
+  border: 1px solid #ddd;
+}
+.tree-node {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 4px;
+  border: 1px solid #888;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  overflow: hidden;
+}
+.tree-node-center {
+  border-width: 2px;
+  border-color: #1b6ca8;
+}
+.tree-node-placeholder {
+  background: transparent;
+  border-style: dashed;
+}
+.tree-node-head {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.tree-photo {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.tree-initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e3e3e3;
+}
+.tree-node-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tree-node-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-block-start: 2px;
+}
+.tree-node-actions button {
+  font-size: 11px;
+  padding: 1px 4px;
+}
+.tree-details {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(300px, 90%);
+  padding: 1rem;
+  background: #fff;
+  border-inline-start: 1px solid #aaa;
+  overflow-y: auto;
+}
+.tree-search {
+  position: relative;
+}
+.tree-search-results {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #ccc;
+}
