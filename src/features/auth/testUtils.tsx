@@ -1,4 +1,8 @@
+import type { ReactNode } from 'react';
 import { vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { SessionContext, type SessionValue } from './useSession';
 
 export type Profile = {
   profile_id: string;
@@ -66,4 +70,36 @@ export function setupRpc(opts: {
     }
     throw new Error(`rpc inattendue ${name}`);
   });
+}
+
+/** Rend `element` sur la route `pattern`, à l'adresse `path`, avec un profil actif ; affiche aussi l'adresse courante (testid where). */
+export function renderRoute(element: ReactNode, path: string, pattern: string, profile: Profile = mkProfile()) {
+  const value: SessionValue = {
+    status: 'ready',
+    profile,
+    isAdmin: false,
+    loading: false,
+    loadError: false,
+    profiles: [profile],
+    refresh: async () => {},
+    selectProfile: async () => {},
+    changeProfile: () => {},
+    signOut: async () => {},
+  };
+  return render(
+    <SessionContext.Provider value={value}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path={pattern} element={element} />
+          <Route path="*" element={null} />
+        </Routes>
+        <Where />
+      </MemoryRouter>
+    </SessionContext.Provider>,
+  );
+}
+
+function Where() {
+  const loc = useLocation();
+  return <span data-testid="where">{loc.pathname + loc.search}</span>;
 }

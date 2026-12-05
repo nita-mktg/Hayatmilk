@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { relationNeedsVia, relationToPaths, type NewPerson, type Step } from './catalog';
+import { RELATION_CODES, relationNeedsVia, relationTargetSex, relationToPaths, type NewPerson, type Step } from './catalog';
 
 const up = (step: 'father' | 'mother'): Step => ({ step, person: null, new_person: null });
 const child = (person: string | null = null): Step => ({ step: 'child', person, new_person: null });
@@ -92,5 +92,14 @@ describe('relationNeedsVia', () => {
     expect(relationNeedsVia('cousin_paternal')).toBe('optional');
     expect(relationNeedsVia('father')).toBe('none');
     expect(relationNeedsVia('brother')).toBe('none');
+  });
+});
+
+describe('relationTargetSex', () => {
+  test('suit le gabarit serveur', () => {
+    const m = ['father', 'son', 'brother', 'half_brother_paternal', 'half_brother_maternal', 'husband', 'uncle_paternal', 'uncle_maternal', 'nephew'];
+    for (const c of RELATION_CODES) {
+      expect(relationTargetSex(c), c).toBe(c.startsWith('cousin') ? null : m.includes(c) ? 'M' : 'F');
+    }
   });
 });

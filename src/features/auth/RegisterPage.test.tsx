@@ -12,6 +12,7 @@ vi.mock('../../lib/supabase', async () => (await import('./testUtils')).supabase
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   Object.values(mocks).forEach((m) => m.mockReset());
   mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
 });
@@ -77,6 +78,19 @@ test('inscription valide : appelle register_profile avec les bons arguments', as
   await waitFor(() =>
     expect(mocks.rpc).toHaveBeenCalledWith('switch_profile', { p_profile_id: 'new-profile', p_pin: null }),
   );
+});
+
+test('inscription avec invitation : le jeton est transmis puis oublié', async () => {
+  sessionStorage.setItem('kw.invitation', 'tok123');
+  setupRpc({ profiles: [mkProfile({ profile_id: 'new-profile', status: 'pending' })] });
+  renderPage();
+  await fillForm('1990');
+  fireEvent.click(screen.getByLabelText(/J'accepte que les informations/));
+  fireEvent.click(screen.getByRole('button', { name: "S'inscrire" }));
+  await waitFor(() =>
+    expect(mocks.rpc).toHaveBeenCalledWith('register_profile', expect.objectContaining({ p_invitation: 'tok123' })),
+  );
+  await waitFor(() => expect(sessionStorage.getItem('kw.invitation')).toBeNull());
 });
 
 test('inscription < 18 ans affiche l’erreur KW_UNDERAGE traduite', async () => {

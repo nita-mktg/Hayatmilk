@@ -5,8 +5,8 @@ import ProfilePicker from './features/auth/ProfilePicker';
 import RegisterPage from './features/auth/RegisterPage';
 import WaitingPage from './features/auth/WaitingPage';
 import TreePage from './features/tree/TreePage';
-import DeclarePage from './features/tree/DeclarePage';
-import FamilyPage from './features/family/FamilyPage';
+import DeclarePage from './features/declare/DeclarePage';
+import CompleteFamily from './features/declare/CompleteFamily';
 import NotificationsPage from './features/notifications/NotificationsPage';
 import KinshipPage from './features/kinship/KinshipPage';
 import SettingsPage from './features/settings/SettingsPage';
@@ -33,7 +33,7 @@ export function AppRoutes() {
         <Route path="/waiting" element={<WaitingPage />} />
         <Route path="/tree/:personId?" element={<TreePage />} />
         <Route path="/declare" element={<DeclarePage />} />
-        <Route path="/family" element={<FamilyPage />} />
+        <Route path="/family" element={<CompleteFamily />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/kinship/:personId" element={<KinshipPage />} />
         <Route path="/settings" element={<SettingsPage />} />

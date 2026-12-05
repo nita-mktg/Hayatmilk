@@ -9,7 +9,7 @@ export interface PersonNameRow {
 /** Ligne person_card ; les champs masqués par le serveur valent null. */
 export interface PersonCard {
   id: string;
-  sex: 'male' | 'female' | null;
+  sex: 'M' | 'F' | null;
   names: PersonNameRow[];
   is_deceased: boolean;
   is_placeholder: boolean;

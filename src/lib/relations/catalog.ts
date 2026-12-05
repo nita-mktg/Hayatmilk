@@ -90,3 +90,9 @@ export function relationNeedsVia(code: RelationCode): 'none' | 'optional' {
 }
 
 export const RELATION_CODES = Object.keys(TEMPLATES) as RelationCode[];
+
+/** Sexe imposé à la cible (comme kw_relation_spec côté serveur) ; null si libre (cousin). */
+export function relationTargetSex(code: RelationCode): 'M' | 'F' | null {
+  if (code.startsWith('cousin')) return null;
+  return /^(father|son|brother|half_brother|husband|uncle|nephew)/.test(code) ? 'M' : 'F';
+}

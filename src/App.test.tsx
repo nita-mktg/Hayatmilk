@@ -11,7 +11,7 @@ test.each([
   ['/tree/abc', 'Arbre familial'],
   ['/kinship/abc', 'Lien de parenté'],
   ['/admin/users', 'Administration'],
-  ['/join/tok', 'Rejoindre la famille'],
+  ['/join/tok', 'Connexion'], // le lien d'invitation mène à la connexion
 ])('route %s affiche son titre', (path, title) => {
   render(
     <MemoryRouter initialEntries={[path]}>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KwError, rpc } from '../../lib/supabase';
+import { clearInvitation, readInvitation } from '../join/invitation';
 import { errorMessage } from './errorMessage';
 import { useSession } from './useSession';
 
@@ -50,6 +51,7 @@ export default function RegisterPage() {
     const p_registration: Record<string, string> = {};
     for (const [k, v] of Object.entries(reg)) if (v.trim()) p_registration[k] = v.trim();
 
+    const invitation = readInvitation();
     setBusy(true);
     try {
       const id = await rpc<string>('register_profile', {
@@ -58,9 +60,17 @@ export default function RegisterPage() {
         p_birth_year: year,
         p_registration,
         p_pin: pin || null,
+        ...(invitation ? { p_invitation: invitation } : {}),
       });
+      clearInvitation();
       await selectProfile(id, pin || null); // le routeur mène alors à /waiting
     } catch (err) {
+      if (invitation && err instanceof KwError && err.code === 'KW_INVALID') {
+        // jeton utilisé ou inconnu : l'inscription reste possible sans lui
+        clearInvitation();
+        setError(t('register.invitation_invalid'));
+        return;
+      }
       setError(errorMessage(t, err));
     } finally {
       setBusy(false);

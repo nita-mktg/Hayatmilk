@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useSession } from '../auth/useSession';
 import { cachedRpc } from '../../lib/supabase';
 import type { TreeWindow } from '../../lib/tree/types';
+import { FAMILY_OFFERED_KEY } from '../declare/CompleteFamily';
 import SearchBox from './SearchBox';
 import TreeCanvas from './TreeCanvas';
 
@@ -36,10 +37,17 @@ export default function TreePage() {
 
   const grow = (k: 'up' | 'down') => setDepth((d) => ({ ...d, [k]: Math.min(MAX_DEPTH, d[k] + STEP) }));
   const dir = i18n.dir();
+  // « Complétez votre famille » proposé tant que la page n'a pas été ouverte avec ce profil
+  const offerFamily = !!profile && !localStorage.getItem(FAMILY_OFFERED_KEY + profile.profile_id);
 
   return (
     <main>
       <h1>{t('page.tree')}</h1>
+      {offerFamily && (
+        <p>
+          <Link to="/family">{t('family.offer')}</Link>
+        </p>
+      )}
       <SearchBox />
       <button type="button" onClick={() => grow('up')} disabled={depth.up >= MAX_DEPTH}>
         {t('tree.moreUp')}
