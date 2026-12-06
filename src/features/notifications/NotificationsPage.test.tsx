@@ -47,6 +47,7 @@ beforeEach(() => {
   mocks.rpc.mockReset();
   mocks.rpc.mockImplementation(async (name: string) => {
     if (name === 'my_pending_requests') return [step1, step2];
+    if (name === 'my_notifications') return [];
     if (name === 'answer_request') return new Promise<null>((res) => (answer = () => res(null)));
     throw new Error(`rpc inattendue ${name}`);
   });
@@ -108,5 +109,37 @@ test('demande d’accord (personne reliée par la déclaration) : mention dédi�
   renderPage();
   expect(await screen.findByText(/vous relie/)).toHaveTextContent(
     'Cette déclaration vous relie aussi à cette famille : elle ne sera validée qu’avec votre accord.',
+  );
+});
+
+const decl = { id: 'd9', relation_code: 'brother', status: 'disputed', declarer: card('a1', 'Aghali'), target: card('m1', 'Moussa') };
+const notif = (id: string, kind: string, over: object = {}) => ({
+  id, kind, payload: {}, created_at: '2026-12-03T10:00:00Z', read_at: null, declaration: null, person: null, ...over,
+});
+
+test('centre : toutes les notifications (contestation, conflit tranché, garde), marquées lues une fois vues', async () => {
+  mocks.rpc.mockImplementation(async (name: string) => {
+    if (name === 'my_pending_requests') return [];
+    if (name === 'my_notifications') {
+      return [
+        notif('n1', 'declaration_disputed', { declaration: decl }),
+        notif('n2', 'dispute_resolved', { declaration: decl, payload: { upheld: false } }),
+        notif('n3', 'guardianship_transferred', { person: card('w1', 'Fati', 'F'), read_at: '2026-12-03T11:00:00Z' }),
+        notif('n4', 'kin_digest', { payload: { items: [{}, {}] } }),
+      ];
+    }
+    return null;
+  });
+  renderPage();
+  expect(await screen.findByText(/a été refusée/)).toHaveTextContent(
+    'Votre déclaration « Frère : Moussa » a été refusée. L’équipe va examiner le conflit.',
+  );
+  expect(screen.getByText(/Conflit tranché/)).toHaveTextContent(
+    'Conflit tranché : la déclaration « Frère : Moussa » d’Aghali est rejetée.',
+  );
+  expect(screen.getByText(/gardien/)).toHaveTextContent('Vous êtes désormais le gardien de la fiche de Fati.');
+  expect(screen.getByText(/nouveaux liens/)).toHaveTextContent('2 nouveaux liens de parenté à confirmer.');
+  await waitFor(() =>
+    expect(mocks.rpc).toHaveBeenCalledWith('mark_notifications_read', { p_ids: ['n1', 'n2', 'n4'] }),
   );
 });
