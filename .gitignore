@@ -3,3 +3,5 @@ dist/
 .tmp/
 *.local
 *.tsbuildinfo
+test-results/
+playwright-report/

@@ -1,0 +1,99 @@
+# KelEwey
+
+Application web progressive (PWA) d'arbre généalogique familial touareg : React 19, Vite, TypeScript,
+react-router, i18next (français, arabe RTL, tamasheq en tifinagh). Backend Supabase (Postgres, Auth,
+Storage, Edge Functions) ; migrations dans `supabase/migrations`.
+
+## Installation
+
+Prérequis : Node 22+, [Supabase CLI](https://supabase.com/docs/guides/cli), un projet Supabase en région Europe.
+
+```bash
+npm install
+cp .env.example .env.local   # puis renseigner les variables ci-dessous
+npm run dev
+```
+
+## Variables d'environnement
+
+Application web (fichier `.env.local`, ou variables du service d'hébergement au moment du build) :
+
+| Variable | Rôle |
+| --- | --- |
+| `VITE_SUPABASE_URL` | URL du projet Supabase |
+| `VITE_SUPABASE_ANON_KEY` | clé publique (anon) du projet |
+| `VITE_VAPID_PUBLIC_KEY` | clé publique VAPID (notifications push) |
+
+Fonction Edge `send-push` (secrets Supabase, voir plus bas) : `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+`VAPID_SUBJECT` (par exemple `mailto:contact@exemple.org`). `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`
+sont fournis par la plateforme.
+
+## Base de données : `supabase db push`
+
+```bash
+supabase link --project-ref <ref-du-projet>
+supabase db push
+```
+
+Les migrations (fondations, liens, parenté, confirmation, visibilité, stockage des photos, recherche,
+administration, vie privée, invitations, réglages et push) s'appliquent dans l'ordre alphabétique.
+Le bucket privé `photos` est créé par la migration `20261205000005b_storage.sql`.
+
+## Connexion par SMS et pays
+
+La connexion se fait uniquement par numéro de téléphone et code SMS (Supabase Auth). Le fournisseur SMS
+se configure dans le tableau de bord Supabase, pas dans le code : *Authentication → Sign In / Providers →
+Phone*, activer le fournisseur (Twilio, MessageBird, Vonage…) et saisir ses identifiants. Vérifier chez le
+fournisseur que l'envoi est autorisé vers les pays proposés à la connexion : Niger (+227), Mali (+223),
+Algérie (+213), Libye (+218), Burkina Faso (+226), France (+33), plus « Autre » (numéro complet). Pas de SMS
+pour les notifications : seules les notifications push sont utilisées.
+
+## Notifications push (VAPID)
+
+1. Générer une paire de clés : `npx web-push generate-vapid-keys`.
+2. Mettre la clé publique dans `VITE_VAPID_PUBLIC_KEY` (build de l'appli) et enregistrer les secrets :
+
+   ```bash
+   supabase secrets set VAPID_PUBLIC_KEY=<publique> VAPID_PRIVATE_KEY=<privée> VAPID_SUBJECT=mailto:contact@exemple.org
+   ```
+3. Déployer la fonction : `supabase functions deploy send-push --no-verify-jwt`.
+4. Créer un *Database Webhook* (tableau de bord → Database → Webhooks) sur la table `public.notifications`,
+   événements **Insert** et **Update**, type *Supabase Edge Functions*, fonction `send-push`.
+
+La fonction applique la règle « au plus une push par destinataire toutes les 6 heures » (`shouldPush`, dans
+`supabase/functions/_shared/throttle.ts`, réutilisée et testée côté application), envoie un message court
+dans la langue du profil et renseigne `notifications.pushed_at`. Sur iPhone, les push ne fonctionnent qu'une
+fois l'application ajoutée à l'écran d'accueil : les réglages affichent alors le guide d'installation.
+
+## Créer le premier administrateur
+
+Le premier compte s'inscrit normalement (connexion par SMS, puis création de son profil). Dans l'éditeur SQL
+du tableau de bord, le promouvoir :
+
+```sql
+update profiles
+   set role = 'admin', status = 'approved'
+ where id = (select id from profiles where user_id = (select id from auth.users where phone = '22790000000'));
+```
+
+(`auth.users.phone` est stocké sans le `+`.) Les administrateurs valident ensuite les autres inscriptions
+depuis l'onglet Administration.
+
+## Déploiement de l'application web
+
+```bash
+npm run build      # vérifie les types puis produit dist/
+```
+
+Servir le dossier `dist/` sur n'importe quel hébergeur statique (Netlify, Vercel, Cloudflare Pages, Nginx…),
+en HTTPS (obligatoire pour le service worker et les push), avec une redirection de toutes les routes vers
+`/index.html` (application monopage). Définir les variables `VITE_*` au moment du build.
+
+## Tests
+
+```bash
+npm test            # base de données (Postgres embarqué) et interface
+npm run test:db     # seulement la base
+npm run test:web    # seulement l'interface
+npm run build && npm run test:e2e   # test de fumée Playwright (vite preview, Supabase simulé)
+```

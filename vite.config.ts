@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['fonts/NotoSansTifinagh-Regular.woff2'],
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,png}'], navigateFallback: '/index.html' },
+      workbox: { importScripts: ['push-sw.js'], globPatterns: ['**/*.{js,css,html,woff2,png}'], navigateFallback: '/index.html' },
       manifest: {
         name: 'KelEwey',
         short_name: 'KelEwey',
