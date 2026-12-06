@@ -35,9 +35,11 @@ supabase link --project-ref <ref-du-projet>
 supabase db push
 ```
 
-Les migrations (fondations, liens, parenté, confirmation, visibilité, stockage des photos, recherche,
-administration, vie privée, invitations, réglages et push) s'appliquent dans l'ordre alphabétique.
-Le bucket privé `photos` est créé par la migration `20261205000005b_storage.sql`.
+Les migrations (fondations, liens, parenté, confirmation, visibilité, recherche,
+administration, vie privée, invitations, réglages et push, stockage des photos, puis correctifs) s'appliquent
+dans l'ordre alphabétique (versions entièrement numériques, seules reconnues par la CLI).
+Le bucket privé `photos` (images JPEG, WebP ou PNG de 2 Mio au plus) est créé par la migration
+`20261205000012_storage.sql`.
 
 ## Connexion par SMS et pays
 
