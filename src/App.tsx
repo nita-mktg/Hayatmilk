@@ -13,6 +13,7 @@ import SettingsPage from './features/settings/SettingsPage';
 import AdminLayout from './features/admin/AdminLayout';
 import PendingProfiles from './features/admin/PendingProfiles';
 import Disputes from './features/admin/Disputes';
+import StuckDeclarations from './features/admin/StuckDeclarations';
 import MergeTool from './features/admin/MergeTool';
 import MembersSearch from './features/admin/MembersSearch';
 import { useSession } from './features/auth/useSession';
@@ -53,6 +54,7 @@ export function AppRoutes() {
           <Route index element={<Navigate to="inscriptions" replace />} />
           <Route path="inscriptions" element={<PendingProfiles />} />
           <Route path="conflits" element={<Disputes />} />
+          <Route path="bloquees" element={<StuckDeclarations />} />
           <Route path="fusion" element={<MergeTool />} />
           <Route path="membres" element={<MembersSearch />} />
         </Route>

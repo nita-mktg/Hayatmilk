@@ -13,10 +13,10 @@ test('un membre non admin est redirigé hors de /admin', () => {
   expect(screen.queryByRole('link', { name: 'Conflits' })).toBeNull();
 });
 
-test('un admin voit les quatre sections', () => {
+test('un admin voit les cinq sections', () => {
   renderRoute(<AdminLayout />, '/admin/inscriptions', '/admin/*', mkProfile(), true);
   expect(screen.getByTestId('where')).toHaveTextContent('/admin/inscriptions');
-  for (const name of ['Inscriptions', 'Conflits', 'Fusion', 'Membres']) {
+  for (const name of ['Inscriptions', 'Conflits', 'Bloquées', 'Fusion', 'Membres']) {
     expect(screen.getByRole('link', { name })).toBeInTheDocument();
   }
 });

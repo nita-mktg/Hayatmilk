@@ -117,11 +117,8 @@ describe('delete_my_profile', () => {
     expect(await db.query('select 1 from visibility_settings where person_id = $1', [a.person])).toHaveLength(0);
     expect(await db.query('select 1 from notifications where recipient_person = $1', [a.person])).toHaveLength(0);
     expect(await db.query('select 1 from profiles where id = $1', [a.profile])).toHaveLength(0);
-    const [{ active }] = await db.query<{ active: string | null }>(
-      'select active_profile_id as active from accounts where user_id = $1',
-      [a.user],
-    );
-    expect(active).toBeNull();
+    // dernier profil du numéro : le compte disparaît avec lui (I7)
+    expect(await db.query('select 1 from accounts where user_id = $1', [a.user])).toHaveLength(0);
     // les liens restent dans l'arbre
     expect((await db.query('select 1 from relationships where $1 in (from_person, to_person)', [a.person])).length).toBeGreaterThan(0);
 

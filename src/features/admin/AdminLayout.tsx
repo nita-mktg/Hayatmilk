@@ -13,6 +13,7 @@ export default function AdminLayout() {
       <nav className="admin-nav">
         <NavLink to="/admin/inscriptions">{t('admin.nav.registrations')}</NavLink>
         <NavLink to="/admin/conflits">{t('admin.nav.disputes')}</NavLink>
+        <NavLink to="/admin/bloquees">{t('admin.nav.stuck')}</NavLink>
         <NavLink to="/admin/fusion">{t('admin.nav.merge')}</NavLink>
         <NavLink to="/admin/membres">{t('admin.nav.members')}</NavLink>
       </nav>

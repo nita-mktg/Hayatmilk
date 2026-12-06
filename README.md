@@ -72,19 +72,23 @@ même règle est écrite en TypeScript dans `supabase/functions/_shared/throttle
 envoie un message court dans la langue du profil. Sur iPhone, les push ne fonctionnent qu'une
 fois l'application ajoutée à l'écran d'accueil : les réglages affichent alors le guide d'installation.
 
-## Créer le premier administrateur
+## Créer les premiers administrateurs (au moins deux)
 
-Le premier compte s'inscrit normalement (connexion par SMS, puis création de son profil). Dans l'éditeur SQL
-du tableau de bord, le promouvoir :
+Les deux premiers comptes s'inscrivent normalement (connexion par SMS, puis création de leur profil), sur
+**deux personnes différentes**. Dans l'éditeur SQL du tableau de bord, les promouvoir tous les deux :
 
 ```sql
 update profiles
    set role = 'admin', status = 'approved'
- where id = (select id from profiles where user_id = (select id from auth.users where phone = '22790000000'));
+ where user_id in (select id from auth.users where phone in ('22790000000', '22790000001'));
 ```
 
-(`auth.users.phone` est stocké sans le `+`.) Les administrateurs valident ensuite les autres inscriptions
-depuis l'onglet Administration.
+(`auth.users.phone` est stocké sans le `+`.) Pourquoi deux : personne ne confirme jamais sa propre
+déclaration. Au démarrage, un administrateur seul n'a encore aucun proche confirmé dans l'arbre ; ses
+déclarations partent vers les autres administrateurs, et sans second administrateur elles resteraient
+bloquées. Le second les retrouve dans *Administration → Bloquées* (déclarations en attente que personne ne
+peut confirmer, par exemple parce que le destinataire a supprimé son profil) et les confirme ou les rejette.
+Les administrateurs valident ensuite les autres inscriptions depuis l'onglet Administration.
 
 ## Déploiement de l'application web
 
