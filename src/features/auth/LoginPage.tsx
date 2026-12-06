@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import AuthShell from '../../components/AuthShell';
 import LanguageSelect from '../../components/LanguageSelect';
 import { supabase } from '../../lib/supabase';
 import OtpForm from './OtpForm';
@@ -62,10 +63,10 @@ function EmailLogin() {
   if (email) return <OtpForm email={email} onBack={() => setEmail(null)} />;
 
   return (
-    <main>
+    <AuthShell>
       <h1>{t('page.login')}</h1>
       <LanguageSelect />
-      <form onSubmit={(e) => void send(e)} noValidate>
+      <form className="form" onSubmit={(e) => void send(e)} noValidate>
         <label>
           {t('auth.email.label')}
           <input
@@ -78,11 +79,11 @@ function EmailLogin() {
           />
         </label>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={busy}>
+        <button type="submit" className="btn block" disabled={busy}>
           {t('auth.email.send_code')}
         </button>
       </form>
-    </main>
+    </AuthShell>
   );
 }
 
@@ -112,10 +113,10 @@ function PhoneLogin() {
   if (phone) return <OtpForm phone={phone} onBack={() => setPhone(null)} />;
 
   return (
-    <main>
+    <AuthShell>
       <h1>{t('page.login')}</h1>
       <LanguageSelect />
-      <form onSubmit={(e) => void send(e)} noValidate>
+      <form className="form" onSubmit={(e) => void send(e)} noValidate>
         <label>
           {t('auth.country.label')}
           <select value={dial} onChange={(e) => setDial(e.target.value)}>
@@ -139,12 +140,12 @@ function PhoneLogin() {
             onChange={(e) => setInput(e.target.value)}
           />
         </label>
-        {dial === OTHER && <p>{t('auth.phone.other_hint')}</p>}
+        {dial === OTHER && <p className="muted small">{t('auth.phone.other_hint')}</p>}
         {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={busy}>
+        <button type="submit" className="btn block" disabled={busy}>
           {t('auth.send_code')}
         </button>
       </form>
-    </main>
+    </AuthShell>
   );
 }

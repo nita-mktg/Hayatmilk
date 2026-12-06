@@ -35,12 +35,19 @@ export default function SessionGate({ children }: { children: ReactNode }) {
     if (target) void navigate(target, { replace: true });
   }, [target, navigate]);
 
-  if (loading) return <p role="status">{t('app.loading')}</p>;
+  if (loading)
+    return (
+      <p role="status" className="splash">
+        {t('app.loading')}
+      </p>
+    );
   if (loadError) {
     return (
-      <main>
-        <p role="alert">{t('session.load_error')}</p>
-        <button type="button" onClick={() => void refresh()}>
+      <main className="auth">
+        <p role="alert" className="banner err">
+          {t('session.load_error')}
+        </p>
+        <button type="button" className="btn" onClick={() => void refresh()}>
           {t('session.retry')}
         </button>
       </main>

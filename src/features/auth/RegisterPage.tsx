@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import AuthShell from '../../components/AuthShell';
 import LanguageSelect from '../../components/LanguageSelect';
 import { KwError, rpc } from '../../lib/supabase';
 import { clearInvitation, readInvitation } from '../join/invitation';
@@ -88,15 +89,15 @@ export default function RegisterPage() {
   );
 
   return (
-    <main>
+    <AuthShell wide>
       <h1>{t('page.register')}</h1>
       <LanguageSelect />
-      <form onSubmit={(e) => void submit(e)} noValidate>
+      <form className="form" onSubmit={(e) => void submit(e)} noValidate>
         <fieldset>
           <legend>{t('register.names')}</legend>
-          <p>{t('register.names_hint')}</p>
+          <p className="muted small">{t('register.names_hint')}</p>
           {SCRIPTS.map((s) => (
-            <div key={s}>
+            <div key={s} className="row">
               <label>
                 {t('register.given_name')} ({t(`register.script.${s}`)})
                 <input
@@ -118,7 +119,7 @@ export default function RegisterPage() {
             </div>
           ))}
         </fieldset>
-        <fieldset>
+        <fieldset className="pills">
           <legend>{t('register.sex')}</legend>
           {(['M', 'F'] as const).map((v) => (
             <label key={v}>
@@ -146,10 +147,10 @@ export default function RegisterPage() {
           {t('consent.body')}
         </label>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={busy}>
+        <button type="submit" className="btn block" disabled={busy}>
           {t('register.submit')}
         </button>
       </form>
-    </main>
+    </AuthShell>
   );
 }

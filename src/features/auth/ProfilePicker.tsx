@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import AuthShell from '../../components/AuthShell';
 import LanguageSelect from '../../components/LanguageSelect';
 import { errorMessage } from './errorMessage';
 import { useSession, type MyProfile } from './useSession';
+
+const STATUS_CHIP: Record<MyProfile['status'], string> = { approved: 'good', pending: 'warn', rejected: 'bad', suspended: 'bad' };
 
 function ProfileRow({ profile }: { profile: MyProfile }) {
   const { t } = useTranslation();
@@ -23,9 +26,12 @@ function ProfileRow({ profile }: { profile: MyProfile }) {
 
   const name = profile.display_name ?? t('profiles.unnamed');
   return (
-    <li>
-      <form onSubmit={(e) => void open(e)}>
-        <bdi>{name}</bdi> <small>{t(`profiles.status.${profile.status}`)}</small>
+    <li className="profile-row">
+      <form className="form" onSubmit={(e) => void open(e)}>
+        <div className="profile-row-head">
+          <bdi className="profile-name">{name}</bdi>{' '}
+          <small className={`chip ${STATUS_CHIP[profile.status]}`}>{t(`profiles.status.${profile.status}`)}</small>
+        </div>
         {profile.has_pin && (
           <label>
             {t('profiles.pin')}
@@ -40,7 +46,7 @@ function ProfileRow({ profile }: { profile: MyProfile }) {
           </label>
         )}
         {error && <p role="alert">{error}</p>}
-        <button type="submit">{t('profiles.open')}</button>
+        <button type="submit" className="btn">{t('profiles.open')}</button>
       </form>
     </li>
   );
@@ -51,21 +57,23 @@ export default function ProfilePicker() {
   const { profiles, signOut } = useSession();
   const navigate = useNavigate();
   return (
-    <main>
+    <AuthShell>
       <h1>{t('page.profiles')}</h1>
       <LanguageSelect />
-      <p>{t('profiles.intro')}</p>
-      <ul>
+      <p className="muted">{t('profiles.intro')}</p>
+      <ul className="profile-list">
         {profiles.map((p) => (
           <ProfileRow key={p.profile_id} profile={p} />
         ))}
       </ul>
-      <button type="button" onClick={() => void navigate('/register')}>
-        {t('profiles.add')}
-      </button>
-      <button type="button" onClick={() => void signOut()}>
-        {t('auth.sign_out')}
-      </button>
-    </main>
+      <div className="actions">
+        <button type="button" className="btn ghost" onClick={() => void navigate('/register')}>
+          {t('profiles.add')}
+        </button>
+        <button type="button" className="btn ghost" onClick={() => void signOut()}>
+          {t('auth.sign_out')}
+        </button>
+      </div>
+    </AuthShell>
   );
 }

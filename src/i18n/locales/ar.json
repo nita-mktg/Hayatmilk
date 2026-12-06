@@ -1,6 +1,8 @@
 {
   "app.name": "KelEwey",
   "app.loading": "جارٍ التحميل…",
+  "app.tagline": "ذاكرة عائلاتنا",
+  "nav.label": "التنقل الرئيسي",
   "nav.tree": "الشجرة",
   "nav.family": "العائلة",
   "nav.notifications": "الإشعارات",

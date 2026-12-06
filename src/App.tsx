@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import LoginPage from './features/auth/LoginPage';
 import ProfilePicker from './features/auth/ProfilePicker';
@@ -20,21 +20,20 @@ import { useSession } from './features/auth/useSession';
 import SessionProvider from './features/auth/SessionProvider';
 import SessionGate from './features/auth/SessionGate';
 import JoinPage from './features/join/JoinPage';
+import AppHeader from './components/AppHeader';
+
+/** Écrans hors session : carte centrée, sans bandeau. */
+const AUTH_PATHS = ['/login', '/profiles', '/register', '/waiting'];
 
 export function AppRoutes() {
   const { t } = useTranslation();
-  const { isAdmin, offline } = useSession();
+  const { offline } = useSession();
+  const { pathname } = useLocation();
   return (
     <>
-      <nav className="app-nav">
-        <NavLink to="/tree">{t('nav.tree')}</NavLink>
-        <NavLink to="/family">{t('nav.family')}</NavLink>
-        <NavLink to="/notifications">{t('nav.notifications')}</NavLink>
-        <NavLink to="/settings">{t('nav.settings')}</NavLink>
-        {isAdmin && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
-      </nav>
+      {!AUTH_PATHS.includes(pathname) && <AppHeader />}
       {offline && (
-        <p role="status" className="offline-banner">
+        <p role="status" className="banner warn offline-banner">
           {t('session.offline')}
         </p>
       )}

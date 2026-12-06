@@ -3,6 +3,8 @@
   "_review": true,
   "app.name": "KelEwey",
   "app.loading": "Chargement…",
+  "app.tagline": "La mémoire de nos familles",
+  "nav.label": "Navigation principale",
   "nav.tree": "Arbre",
   "nav.family": "Famille",
   "nav.notifications": "Notifications",

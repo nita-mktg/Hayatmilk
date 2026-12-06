@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import AuthShell from '../../components/AuthShell';
 import { supabase } from '../../lib/supabase';
 import { errorMessage } from './errorMessage';
 import { useSession } from './useSession';
@@ -29,10 +30,10 @@ export default function OtpForm({ phone, email, onBack }: { phone?: string; emai
   }
 
   return (
-    <main>
+    <AuthShell>
       <h1>{t('page.login')}</h1>
-      <form onSubmit={(e) => void verify(e)}>
-        <p dir="ltr">{email ?? phone}</p>
+      <form className="form" onSubmit={(e) => void verify(e)}>
+        <p dir="ltr" className="otp-target">{email ?? phone}</p>
         <label>
           {t(email ? 'auth.email.otp_label' : 'auth.otp.label')}
           <input
@@ -44,13 +45,13 @@ export default function OtpForm({ phone, email, onBack }: { phone?: string; emai
           />
         </label>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={busy}>
+        <button type="submit" className="btn block" disabled={busy}>
           {t('auth.otp.verify')}
         </button>
-        <button type="button" onClick={onBack}>
+        <button type="button" className="btn ghost block" onClick={onBack}>
           {t(email ? 'auth.email.change' : 'auth.otp.change_number')}
         </button>
       </form>
-    </main>
+    </AuthShell>
   );
 }
