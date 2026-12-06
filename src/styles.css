@@ -1,6 +1,6 @@
 /*
- * KelEwey — charte « NITA Terrain » (applications Hayat / NITA).
- * Sora (titres, chiffres, logo) et Inter (texte), auto-hébergées (src/fonts.ts) ;
+ * KelEwey — charte « Indigo touareg » : l'indigo du chèche, l'argent des bijoux, une touche de safran.
+ * Manrope (titres et texte), auto-hébergée (src/fonts.ts) ;
  * Noto Sans Arabic pour l'arabe, Noto Sans Tifinagh pour le tamasheq.
  * Propriétés logiques uniquement (margin-inline, inset-inline…) : l'arabe (rtl) se met en miroir seul.
  */
@@ -15,30 +15,34 @@
 
 /* ---------- Jetons ---------- */
 :root {
-  --navy: #2c3e89;
-  --navy-deep: #1b2565;
-  --bg: #f3f4fa;
+  --navy: #2a3478;
+  --navy-deep: #2a3478;
+  --primary: #2a3478;
+  --on-primary: #ffffff;
+  --bg: #f4f2ee;
   --surface: #ffffff;
-  --surface-2: #eef0f8;
-  --ink: #1e2a6e;
-  --ink-2: #5b638f;
-  --line: #e1e4f1;
-  --accent: #f55426;
-  --accent-ink: #c43e16;
-  --accent-soft: #fee6e0;
-  --good: #1f8a5b;
-  --good-soft: #ddf3e8;
-  --warn: #b7791f;
-  --warn-soft: #fbf0d9;
-  --bad: #c2362b;
-  --bad-soft: #fbe3e0;
+  --surface-2: #eceaf6;
+  --ink: #1a1e3a;
+  --ink-2: #5e6380;
+  --line: #e3e0d8;
+  --accent: #d99a2b;
+  --on-accent: #1a1e3a;
+  --accent-ink: #8a5a0b;
+  --accent-soft: #fbf1de;
+  --silver: #a9aebe;
+  --good: #1f7a52;
+  --good-soft: #ddf1e6;
+  --warn: #9a6512;
+  --warn-soft: #fbf1de;
+  --bad: #b8322a;
+  --bad-soft: #fae3e0;
   --on-navy: #ffffff;
-  --on-navy-2: #c9d0f2;
-  --shadow: 0 1px 2px rgb(27 37 101 / 0.06), 0 8px 24px rgb(27 37 101 / 0.08);
+  --on-navy-2: #c8cbe6;
+  --shadow: 0 1px 2px rgb(26 30 58 / 0.06), 0 8px 24px rgb(26 30 58 / 0.08);
 
   --font-arabic: 'Noto Sans Arabic';
-  --f-display: 'Sora', var(--font-arabic), 'Segoe UI', system-ui, sans-serif;
-  --f-body: 'Inter', var(--font-arabic), 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --f-display: 'Manrope', var(--font-arabic), 'Segoe UI', system-ui, sans-serif;
+  --f-body: 'Manrope', var(--font-arabic), 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   --font-base: var(--f-body);
   --font-tifinagh: 'Noto Sans Tifinagh', var(--f-body);
   --r: 10px;
@@ -49,25 +53,29 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --navy: #222f70;
-    --navy-deep: #141b4d;
-    --bg: #0d1230;
-    --surface: #161d45;
-    --surface-2: #1d2554;
-    --ink: #eef0fb;
-    --ink-2: #a7aed3;
-    --line: #283163;
-    --accent: #ff6a3d;
-    --accent-ink: #ff8a63;
-    --accent-soft: #3b2433;
+    --navy: #6f7ad6;
+    --navy-deep: #1d2252;
+    --primary: #5a66cc;
+    --on-primary: #ffffff;
+    --bg: #10132a;
+    --surface: #191d3d;
+    --surface-2: #22274f;
+    --ink: #eeedf6;
+    --ink-2: #a9acc8;
+    --line: #2b3060;
+    --accent: #e8ae47;
+    --on-accent: #1a1e3a;
+    --accent-ink: #f0c072;
+    --accent-soft: #3a2e14;
+    --silver: #8d93ab;
     --good: #4cc38a;
     --good-soft: #15372c;
-    --warn: #e3a948;
-    --warn-soft: #3a2f17;
+    --warn: #e8ae47;
+    --warn-soft: #3a2e14;
     --bad: #f2766b;
     --bad-soft: #3e1d22;
     --on-navy: #ffffff;
-    --on-navy-2: #a9b2e2;
+    --on-navy-2: #b4b8de;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
     color-scheme: dark;
   }
@@ -99,7 +107,7 @@ html[lang='tmh'] body {
   font-family: var(--font-tifinagh);
 }
 html[lang='tmh'] {
-  --f-display: 'Noto Sans Tifinagh', 'Sora', 'Segoe UI', system-ui, sans-serif;
+  --f-display: 'Noto Sans Tifinagh', 'Manrope', 'Segoe UI', system-ui, sans-serif;
 }
 /* Arabe : pas de capitales ni d'espacement de lettres. */
 html[lang='ar'] body {
@@ -190,9 +198,9 @@ a {
   background: var(--accent);
   display: grid;
   place-items: center;
-  font-family: 'Sora', system-ui, sans-serif;
-  font-weight: 700;
-  color: #fff;
+  font-family: var(--f-display);
+  font-weight: 800;
+  color: var(--on-accent);
   font-size: 15px;
   line-height: 1;
 }
@@ -203,7 +211,7 @@ a {
   line-height: 1.2;
 }
 .brand-name {
-  font-family: 'Sora', system-ui, sans-serif;
+  font-family: var(--f-display);
   font-size: 1.12rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -463,13 +471,13 @@ button:hover,
 }
 button[type='submit'],
 .btn {
-  background: var(--accent);
+  background: var(--primary);
   border-color: transparent;
-  color: #fff;
+  color: var(--on-primary);
 }
 button[type='submit']:hover,
 .btn:hover {
-  background: var(--accent);
+  background: var(--primary);
   filter: brightness(1.06);
 }
 .btn.ghost {
@@ -943,7 +951,7 @@ main.auth {
   flex-direction: column;
   justify-content: space-between;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgb(27 37 101 / 0.08);
+  box-shadow: 0 1px 2px rgb(26 30 58 / 0.08);
 }
 .tree-node:hover {
   border-color: color-mix(in srgb, var(--navy) 45%, var(--line));
