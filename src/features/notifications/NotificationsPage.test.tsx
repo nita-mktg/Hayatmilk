@@ -101,3 +101,12 @@ test('aucune demande', async () => {
   renderPage();
   expect(await screen.findByText('Aucune demande en attente.')).toBeInTheDocument();
 });
+
+test('demande d’accord (personne reliée par la déclaration) : mention dédiée', async () => {
+  const consent = { ...step1, request_id: 'r3', consent: true };
+  mocks.rpc.mockImplementation(async (name: string) => (name === 'my_pending_requests' ? [consent] : []));
+  renderPage();
+  expect(await screen.findByText(/vous relie/)).toHaveTextContent(
+    'Cette déclaration vous relie aussi à cette famille : elle ne sera validée qu’avec votre accord.',
+  );
+});

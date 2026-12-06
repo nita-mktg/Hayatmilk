@@ -27,6 +27,8 @@ export interface PendingRequest {
   relation: Relation;
   relation_code: RelationCode;
   created_at: string;
+  /** Demande d'accord : la déclaration relie aussi le destinataire (ni la cible ni son garant). */
+  consent?: boolean;
 }
 
 type Lang = 'fr' | 'ar' | 'tmh';
@@ -87,6 +89,7 @@ export default function RequestCard({ request, onAnswered }: { request: PendingR
   return (
     <article className="request-card">
       <p>{sentence}</p>
+      {request.consent && <p>{t('requests.consentNote')}</p>}
       {refusing ? (
         <>
           <label>

@@ -217,6 +217,7 @@
   "requests.declaredMe": "<name/> dit être votre {{label}}. Confirmez-vous ?",
   "requests.declaredOther": "<name/> se déclare {{label}} de <target/>. Confirmez-vous ?",
   "requests.deduced": "<name/> est votre {{label}}. Confirmez-vous ?",
+  "requests.consentNote": "Cette déclaration vous relie aussi à cette famille : elle ne sera validée qu’avec votre accord.",
   "requests.confirm": "Confirmer",
   "requests.refuse": "Refuser",
   "requests.reason": "Raison du refus (facultatif)",

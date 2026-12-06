@@ -215,6 +215,7 @@
   "requests.declaredMe": "يقول <name/> إنه {{label}} لك. هل تؤكد؟",
   "requests.declaredOther": "يصرّح <name/> بأنه {{label}} <target/>. هل تؤكد؟",
   "requests.deduced": "<name/> هو {{label}} لك. هل تؤكد؟",
+  "requests.consentNote": "هذا التصريح يربطك أيضًا بهذه العائلة: لن يُعتمد إلا بموافقتك.",
   "requests.confirm": "تأكيد",
   "requests.refuse": "رفض",
   "requests.reason": "سبب الرفض (اختياري)",
