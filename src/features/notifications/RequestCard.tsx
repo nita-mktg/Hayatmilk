@@ -89,28 +89,32 @@ export default function RequestCard({ request, onAnswered }: { request: PendingR
   return (
     <article className="request-card">
       <p>{sentence}</p>
-      {request.consent && <p>{t('requests.consentNote')}</p>}
+      {request.consent && <p className="banner warn small">{t('requests.consentNote')}</p>}
       {refusing ? (
         <>
           <label>
             {t('requests.reason')}
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
-          <button type="button" disabled={busy} onClick={() => void answer(false)}>
-            {t('requests.sendRefusal')}
-          </button>
-          <button type="button" disabled={busy} onClick={() => setRefusing(false)}>
-            {t('requests.cancel')}
-          </button>
+          <div className="actions">
+            <button type="button" className="btn danger" disabled={busy} onClick={() => void answer(false)}>
+              {t('requests.sendRefusal')}
+            </button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => setRefusing(false)}>
+              {t('requests.cancel')}
+            </button>
+          </div>
         </>
       ) : (
         <>
-          <button type="button" disabled={busy} onClick={() => void answer(true)}>
-            {t('requests.confirm')}
-          </button>
-          <button type="button" disabled={busy} onClick={() => setRefusing(true)}>
-            {t('requests.refuse')}
-          </button>
+          <div className="actions">
+            <button type="button" className="btn" disabled={busy} onClick={() => void answer(true)}>
+              {t('requests.confirm')}
+            </button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => setRefusing(true)}>
+              {t('requests.refuse')}
+            </button>
+          </div>
         </>
       )}
       {error && <p role="alert">{error}</p>}

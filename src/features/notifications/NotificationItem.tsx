@@ -15,6 +15,27 @@ export interface AppNotification {
 }
 
 /** Phrase d'une notification du centre (déclaration contestée, conflit tranché, garde transmise…). */
+/** Couleur du filet de la carte, selon l'issue annoncée. */
+function toneOf(item: AppNotification): 'good' | 'bad' | 'warn' | 'navy' | undefined {
+  switch (item.kind) {
+    case 'declaration_disputed':
+    case 'dispute_opened':
+      return 'bad';
+    case 'declaration_decided':
+      return item.payload.confirmed ? 'good' : 'bad';
+    case 'dispute_resolved':
+      return item.payload.upheld ? 'good' : 'warn';
+    case 'wards_without_guardian':
+    case 'confirmation_request':
+    case 'merge_suggestion':
+      return 'warn';
+    case 'guardianship_transferred':
+    case 'kin_digest':
+      return 'navy';
+  }
+  return undefined;
+}
+
 export default function NotificationItem({ item, unread }: { item: AppNotification; unread: boolean }) {
   const { t } = useTranslation();
   const d = item.declaration;
@@ -69,8 +90,8 @@ export default function NotificationItem({ item, unread }: { item: AppNotificati
   }
 
   return (
-    <li className={unread ? 'notification unread' : 'notification'}>
-      {unread && <strong>{t('notif.new')} </strong>}
+    <li className={unread ? 'notification unread' : 'notification'} data-tone={toneOf(item)}>
+      {unread && <strong className="tag">{t('notif.new')} </strong>}
       {body ?? t('notif.other')}
       <time dateTime={item.created_at}> {new Date(item.created_at).toLocaleDateString()}</time>
     </li>

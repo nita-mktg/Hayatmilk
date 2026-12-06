@@ -70,22 +70,26 @@ export default function IdentifyPlaceholder({ personId }: { personId: string }) 
   if (person === undefined) return <p role="status">{t('app.loading')}</p>;
 
   return (
-    <main>
+    <main className="narrow">
       <h1>{t('identify.title')}</h1>
       {person === null ? (
-        <p>{t('identify.notFound')}</p>
+        <p className="banner">{t('identify.notFound')}</p>
       ) : (
         <>
-          <p>{person.names.length > 0 ? <Name person={person} /> : t('tree.toComplete')}</p>
-          {person.is_placeholder && <InviteLink personId={personId} />}
-          {canEdit && (
-            <button type="button" onClick={() => setMode('complete')} disabled={busy}>
-              {t('identify.complete')}
-            </button>
-          )}
-          <button type="button" onClick={() => setMode('existing')} disabled={busy}>
-            {t('identify.existing')}
-          </button>
+          <div className="panel">
+            <p className="profile-name">{person.names.length > 0 ? <Name person={person} /> : t('tree.toComplete')}</p>
+            {person.is_placeholder && <InviteLink personId={personId} />}
+            <div className="actions">
+              {canEdit && (
+                <button type="button" className="btn" onClick={() => setMode('complete')} disabled={busy}>
+                  {t('identify.complete')}
+                </button>
+              )}
+              <button type="button" className="btn ghost" onClick={() => setMode('existing')} disabled={busy}>
+                {t('identify.existing')}
+              </button>
+            </div>
+          </div>
           {mode === 'complete' && (
             <NewPersonForm
               initial={person}
@@ -100,7 +104,11 @@ export default function IdentifyPlaceholder({ personId }: { personId: string }) 
           )}
         </>
       )}
-      {done && <p role="status">{done}</p>}
+      {done && (
+        <p role="status" className="banner good">
+          {done}
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       <p>
         <Link to={`/tree/${personId}`}>{t('declare.backToTree')}</Link>

@@ -41,7 +41,7 @@ export default function NotificationsPage() {
     const list = requests?.filter((r) => r.step === step) ?? [];
     if (list.length === 0) return null;
     return (
-      <section>
+      <section className="notif-group">
         <h2>{title}</h2>
         {list.map((r) => (
           <RequestCard key={r.request_id} request={r} onAnswered={() => remove(r.request_id)} />
@@ -51,15 +51,15 @@ export default function NotificationsPage() {
   };
 
   return (
-    <main>
+    <main className="narrow">
       <h1>{t('page.notifications')}</h1>
       {failed && <p role="alert">{t('requests.loadError')}</p>}
       {!requests && !failed && <p role="status">{t('app.loading')}</p>}
-      {requests?.length === 0 && <p>{t('requests.empty')}</p>}
+      {requests?.length === 0 && <p className="banner">{t('requests.empty')}</p>}
       {group(1, t('requests.groupStep1'))}
       {group(2, t('requests.groupStep2'))}
       {items && items.length > 0 && (
-        <section>
+        <section className="notif-group">
           <h2>{t('notif.title')}</h2>
           <ul className="notification-list">
             {items.map((n) => (

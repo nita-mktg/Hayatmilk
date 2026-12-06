@@ -23,7 +23,14 @@ function Relative({ person }: { person: PersonCard }) {
 
 function AddLink({ code }: { code: RelationCode }) {
   const { t } = useTranslation();
-  return <Link to={`/declare?relation=${code}`}>{t(`family.add.${code}`)}</Link>;
+  return (
+    <Link className="btn outline sm" to={`/declare?relation=${code}`}>
+      <span aria-hidden="true" className="plus">
+        +
+      </span>
+      {t(`family.add.${code}`)}
+    </Link>
+  );
 }
 
 /** « Complétez votre famille » : parents, frères et sœurs, conjoints, enfants. */
@@ -50,32 +57,45 @@ export default function CompleteFamily() {
     };
   }, [me]);
 
-  if (failed) return <p role="alert">{t('declare.loadError')}</p>;
-  if (!win || !me) return <p role="status">{t('app.loading')}</p>;
+  if (failed)
+    return (
+      <main>
+        <p role="alert">{t('declare.loadError')}</p>
+      </main>
+    );
+  if (!win || !me)
+    return (
+      <main>
+        <p role="status">{t('app.loading')}</p>
+      </main>
+    );
 
   const mySex = win.persons.find((p) => p.id === me)?.sex ?? null;
   const father = parentOfSex(win, me, 'M');
   const mother = parentOfSex(win, me, 'F');
   const section = (title: string, people: PersonCard[], adds: RelationCode[]) => (
-    <section>
+    <section className="panel">
       <h2>{title}</h2>
-      <ul>
-        {people.map((p) => (
-          <Relative key={p.id} person={p} />
+      {people.length > 0 && (
+        <ul className="list">
+          {people.map((p) => (
+            <Relative key={p.id} person={p} />
+          ))}
+        </ul>
+      )}
+      <div className="family-adds">
+        {adds.map((c) => (
+          <AddLink key={c} code={c} />
         ))}
-      </ul>
-      {adds.map((c) => (
-        <p key={c}>
-          <AddLink code={c} />
-        </p>
-      ))}
+      </div>
     </section>
   );
 
   return (
     <main>
       <h1>{t('page.family')}</h1>
-      <p>{t('family.intro')}</p>
+      <p className="lead">{t('family.intro')}</p>
+      <div className="family-grid">
       {section(
         t('family.parents'),
         [father, mother].filter((p): p is PersonCard => !!p),
@@ -88,6 +108,7 @@ export default function CompleteFamily() {
         mySex === 'M' ? ['wife'] : mySex === 'F' ? ['husband'] : ['husband', 'wife'],
       )}
       {section(t('family.children'), cards(win, childrenOf(win, me)), ['son', 'daughter'])}
+      </div>
     </main>
   );
 }

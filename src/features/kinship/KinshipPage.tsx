@@ -122,21 +122,25 @@ export default function KinshipPage() {
   }
 
   return (
-    <main>
+    <main className="narrow">
       <h1>{t('page.kinship')}</h1>
       {failed && <p role="alert">{t('kinship.loadError')}</p>}
       {!data && !failed && <p role="status">{t('app.loading')}</p>}
-      {sentence && <p>{sentence}</p>}
-      {data && data.path.length > 0 && (
-        <ol className="kinship-path" aria-label={t('kinship.path')}>
-          {data.path.map((p) => (
-            <li key={p.id}>
-              <Link to={`/tree/${p.id}`}>
-                <Name person={p} />
-              </Link>
-            </li>
-          ))}
-        </ol>
+      {(sentence || (data && data.path.length > 0)) && (
+        <div className="panel">
+          {sentence && <p className="kinship-sentence">{sentence}</p>}
+          {data && data.path.length > 0 && (
+            <ol className="kinship-path" aria-label={t('kinship.path')}>
+              {data.path.map((p) => (
+                <li key={p.id}>
+                  <Link to={`/tree/${p.id}`}>
+                    <Name person={p} />
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       )}
     </main>
   );

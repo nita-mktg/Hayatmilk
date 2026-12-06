@@ -65,11 +65,11 @@ export default function NewPersonForm({ initial = {}, fixedSex = null, submitLab
   }
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form className="form" onSubmit={submit} noValidate>
       <fieldset>
         <legend>{t('register.names')}</legend>
         {SCRIPTS.map((s) => (
-          <div key={s}>
+          <div key={s} className="row">
             <label>
               {t('register.given_name')} ({t(`register.script.${s}`)})
               <input
@@ -92,7 +92,7 @@ export default function NewPersonForm({ initial = {}, fixedSex = null, submitLab
         ))}
       </fieldset>
       {!fixedSex && (
-        <fieldset>
+        <fieldset className="pills">
           <legend>{t('register.sex')}</legend>
           {(['M', 'F'] as const).map((v) => (
             <label key={v}>
@@ -111,7 +111,7 @@ export default function NewPersonForm({ initial = {}, fixedSex = null, submitLab
         {t('person.deceased')}
       </label>
       {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={busy}>
+      <button type="submit" className="btn" disabled={busy}>
         {submitLabel}
       </button>
     </form>

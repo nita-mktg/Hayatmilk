@@ -129,15 +129,19 @@ function DeclareFlow({ initialCode }: { initialCode: RelationCode | null }) {
   if (done) {
     body = (
       <>
-        <p role="status">{t('declare.done')}</p>
-        <Link to="/tree">{t('declare.backToTree')}</Link>
+        <p role="status" className="banner good">
+          {t('declare.done')}
+        </p>
+        <Link className="btn" to="/tree">
+          {t('declare.backToTree')}
+        </Link>
       </>
     );
   } else if (!code) {
     body = (
       <>
         {wards.length > 0 && (
-          <fieldset className="declare-for">
+          <fieldset className="declare-for pills">
             <legend>{t('declare.for')}</legend>
             <label>
               <input type="radio" name="declare-for" checked={me === self} onChange={() => setMe(self)} />
@@ -158,9 +162,9 @@ function DeclareFlow({ initialCode }: { initialCode: RelationCode | null }) {
     body = <ViaStep code={code} me={me} onPick={setVia} />;
   } else if (!target && similar) {
     body = (
-      <section>
+      <section className="panel">
         <h2>{t('declare.similarTitle')}</h2>
-        <ul>
+        <ul className="choice-list">
           {similar.list.map((s) => (
             <li key={s.person.id}>
               <button type="button" onClick={() => setTarget({ kind: 'existing', person: s.person })}>
@@ -170,14 +174,14 @@ function DeclareFlow({ initialCode }: { initialCode: RelationCode | null }) {
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => setTarget({ kind: 'new', person: similar.draft })}>
+        <button type="button" className="btn ghost" onClick={() => setTarget({ kind: 'new', person: similar.draft })}>
           {t('declare.similarNo')}
         </button>
       </section>
     );
   } else if (!target) {
     body = (
-      <section>
+      <section className="panel">
         <h2>{t('declare.choosePerson')}</h2>
         {newMode ? (
           <NewPersonForm fixedSex={sex} submitLabel={t('person.continue')} busy={busy} onSubmit={(d) => void checkSimilar(d)} />
@@ -189,7 +193,7 @@ function DeclareFlow({ initialCode }: { initialCode: RelationCode | null }) {
               exclude={[me]}
               onPick={(p) => setTarget({ kind: 'existing', person: p })}
             />
-            <button type="button" onClick={() => setNewMode(true)}>
+            <button type="button" className="btn ghost step-new" onClick={() => setNewMode(true)}>
               {t('declare.newPerson')}
             </button>
           </>
@@ -200,7 +204,7 @@ function DeclareFlow({ initialCode }: { initialCode: RelationCode | null }) {
     const names = target.person.names.map((n) => ({ ...n, family_name: n.family_name ?? null }));
     const name = <Name person={{ names }} />;
     body = (
-      <section>
+      <section className="panel">
         <h2>{t('declare.recapTitle')}</h2>
         <p>{t('declare.recapRelation', { relation: t(`relation.${code}`) })}</p>
         {via && (
@@ -214,7 +218,7 @@ function DeclareFlow({ initialCode }: { initialCode: RelationCode | null }) {
             components={{ name }}
           />
         </p>
-        <button type="button" disabled={busy} onClick={() => void send()}>
+        <button type="button" className="btn" disabled={busy} onClick={() => void send()}>
           {t('declare.submit')}
         </button>
       </section>
@@ -222,22 +226,22 @@ function DeclareFlow({ initialCode }: { initialCode: RelationCode | null }) {
   }
 
   return (
-    <main>
+    <main className="narrow">
       <h1>{t('page.declare')}</h1>
       {ward && code && !done && (
-        <p>
+        <p className="muted">
           <Trans i18nKey="declare.forWard" components={{ name: <Name person={ward} /> }} />
         </p>
       )}
       {code && !done && (
-        <p>
-          <strong>{t(`relation.${code}`)}</strong>
+        <p className="step-relation">
+          <strong className="chip navy">{t(`relation.${code}`)}</strong>
         </p>
       )}
       {body}
       {error && <p role="alert">{error}</p>}
       {code && !done && (
-        <button type="button" onClick={back} disabled={busy}>
+        <button type="button" className="btn ghost" onClick={back} disabled={busy}>
           {t('declare.back')}
         </button>
       )}
@@ -262,9 +266,9 @@ function ViaStep({ code, me, onPick }: { code: RelationCode; me: string; onPick:
   }, [code, me]);
 
   return (
-    <section>
+    <section className="panel">
       <h2>{t('declare.chooseVia')}</h2>
-      <p>
+      <p className="muted">
         {t(
           code.startsWith('cousin')
             ? 'declare.viaHint.cousin'
@@ -274,8 +278,8 @@ function ViaStep({ code, me, onPick }: { code: RelationCode; me: string; onPick:
         )}
       </p>
       {failed && <p role="alert">{t('declare.loadError')}</p>}
-      {candidates?.length === 0 && <p>{t('declare.viaNone')}</p>}
-      <ul>
+      {candidates?.length === 0 && <p className="muted">{t('declare.viaNone')}</p>}
+      <ul className="choice-list">
         {candidates?.map((p) => (
           <li key={p.id}>
             <button type="button" onClick={() => onPick(p)}>
@@ -284,7 +288,7 @@ function ViaStep({ code, me, onPick }: { code: RelationCode; me: string; onPick:
           </li>
         ))}
       </ul>
-      <button type="button" onClick={() => onPick(null)}>
+      <button type="button" className="btn ghost" onClick={() => onPick(null)}>
         {t('declare.viaUnknown')}
       </button>
     </section>

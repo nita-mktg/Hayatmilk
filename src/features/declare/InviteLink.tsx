@@ -36,7 +36,7 @@ export default function InviteLink({ personId }: { personId: string }) {
 
   return (
     <div className="invite-link">
-      <button type="button" disabled={busy} onClick={() => void invite()}>
+      <button type="button" className="btn ghost sm" disabled={busy} onClick={() => void invite()}>
         {t('invite.button')}
       </button>
       {copied && (
