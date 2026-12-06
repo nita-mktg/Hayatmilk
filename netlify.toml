@@ -1,0 +1,19 @@
+# Hébergement Netlify de la version de test (projet Supabase « kelewey »).
+# Ces valeurs sont publiques : elles se retrouvent de toute façon dans le JavaScript servi au navigateur.
+# Ne jamais mettre ici la clé service_role ni un autre secret.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_SUPABASE_URL = "https://lwvsymxzsbooueufhlpx.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3dnN5bXh6c2Jvb3VldWZobHB4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1Mzk1NzIsImV4cCI6MjExMjExNTU3Mn0.xp_GBVRXJlqLbfEP9FHqDmv0cA1CapNMmbmAaCJa1e4"
+  VITE_VAPID_PUBLIC_KEY = "BGxFWOg8DgpLTWCO0WTi5SaelADpkc-TjbB9uxqKRfA7aj0JuJy7wQf6G4ftkSMuEYZ718xn5IAQJux85btysZY"
+  VITE_AUTH_METHOD = "email"
+
+# Application monopage : toutes les routes servent index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
