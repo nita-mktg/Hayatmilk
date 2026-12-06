@@ -15,6 +15,17 @@ export const COUNTRIES = [
 ] as const;
 const OTHER = 'other';
 
+/** Mode de connexion : SMS (production) ou code par e-mail (VITE_AUTH_METHOD=email, version de test). */
+export function authMethod(): 'phone' | 'email' {
+  return import.meta.env.VITE_AUTH_METHOD === 'email' ? 'email' : 'phone';
+}
+
+/** Adresse e-mail normalisée ; null si invalide. */
+export function toEmail(input: string): string | null {
+  const v = input.trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : null;
+}
+
 /** Numéro E.164 depuis l'indicatif choisi et la saisie ; null si invalide. */
 export function toE164(dial: string, input: string): string | null {
   const digits = input.replace(/[\s.\-()]/g, '');
@@ -23,6 +34,59 @@ export function toE164(dial: string, input: string): string | null {
 }
 
 export default function LoginPage() {
+  return authMethod() === 'email' ? <EmailLogin /> : <PhoneLogin />;
+}
+
+function EmailLogin() {
+  const { t } = useTranslation();
+  const [input, setInput] = useState('');
+  const [email, setEmail] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const full = toEmail(input);
+    if (!full) {
+      setError(t('auth.email.invalid'));
+      return;
+    }
+    setBusy(true);
+    const { error: err } = await supabase.auth.signInWithOtp({ email: full });
+    setBusy(false);
+    if (err) setError(errorMessage(t, err));
+    else setEmail(full);
+  }
+
+  if (email) return <OtpForm email={email} onBack={() => setEmail(null)} />;
+
+  return (
+    <main>
+      <h1>{t('page.login')}</h1>
+      <LanguageSelect />
+      <form onSubmit={(e) => void send(e)} noValidate>
+        <label>
+          {t('auth.email.label')}
+          <input
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            dir="ltr"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+          />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button type="submit" disabled={busy}>
+          {t('auth.email.send_code')}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+function PhoneLogin() {
   const { t } = useTranslation();
   const [dial, setDial] = useState<string>(COUNTRIES[0].dial);
   const [input, setInput] = useState('');

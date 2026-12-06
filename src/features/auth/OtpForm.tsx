@@ -4,7 +4,8 @@ import { supabase } from '../../lib/supabase';
 import { errorMessage } from './errorMessage';
 import { useSession } from './useSession';
 
-export default function OtpForm({ phone, onBack }: { phone: string; onBack: () => void }) {
+/** Saisie du code reçu par SMS (phone) ou par e-mail (email, version de test). */
+export default function OtpForm({ phone, email, onBack }: { phone?: string; email?: string; onBack: () => void }) {
   const { t } = useTranslation();
   const { refresh } = useSession();
   const [token, setToken] = useState('');
@@ -15,7 +16,9 @@ export default function OtpForm({ phone, onBack }: { phone: string; onBack: () =
     e.preventDefault();
     setError(null);
     setBusy(true);
-    const { error: err } = await supabase.auth.verifyOtp({ phone, token: token.trim(), type: 'sms' });
+    const { error: err } = email
+      ? await supabase.auth.verifyOtp({ email, token: token.trim(), type: 'email' })
+      : await supabase.auth.verifyOtp({ phone: phone ?? '', token: token.trim(), type: 'sms' });
     if (err) {
       setBusy(false);
       setError(errorMessage(t, err));
@@ -29,9 +32,9 @@ export default function OtpForm({ phone, onBack }: { phone: string; onBack: () =
     <main>
       <h1>{t('page.login')}</h1>
       <form onSubmit={(e) => void verify(e)}>
-        <p dir="ltr">{phone}</p>
+        <p dir="ltr">{email ?? phone}</p>
         <label>
-          {t('auth.otp.label')}
+          {t(email ? 'auth.email.otp_label' : 'auth.otp.label')}
           <input
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -45,7 +48,7 @@ export default function OtpForm({ phone, onBack }: { phone: string; onBack: () =
           {t('auth.otp.verify')}
         </button>
         <button type="button" onClick={onBack}>
-          {t('auth.otp.change_number')}
+          {t(email ? 'auth.email.change' : 'auth.otp.change_number')}
         </button>
       </form>
     </main>

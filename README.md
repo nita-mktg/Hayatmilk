@@ -23,6 +23,7 @@ Application web (fichier `.env.local`, ou variables du service d'hébergement au
 | `VITE_SUPABASE_URL` | URL du projet Supabase |
 | `VITE_SUPABASE_ANON_KEY` | clé publique (anon) du projet |
 | `VITE_VAPID_PUBLIC_KEY` | clé publique VAPID (notifications push) |
+| `VITE_AUTH_METHOD` | vide (connexion par SMS) ou `email` (version de test : code reçu par e-mail) |
 
 Fonction Edge `send-push` (secrets Supabase, voir plus bas) : `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
 `VAPID_SUBJECT` (par exemple `mailto:contact@exemple.org`), `WEBHOOK_SECRET` (secret partagé avec le webhook, voir plus bas). `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`
@@ -49,6 +50,15 @@ Phone*, activer le fournisseur (Twilio, MessageBird, Vonage…) et saisir ses id
 fournisseur que l'envoi est autorisé vers les pays proposés à la connexion : Niger (+227), Mali (+223),
 Algérie (+213), Libye (+218), Burkina Faso (+226), France (+33), plus « Autre » (numéro complet). Pas de SMS
 pour les notifications : seules les notifications push sont utilisées.
+
+### Version de test sans SMS : code par e-mail
+
+Avec `VITE_AUTH_METHOD=email`, l'écran de connexion demande une adresse e-mail et Supabase y envoie un code
+à 6 chiffres (*Authentication → Emails* : modèles « Magic Link » et « Confirm signup » contenant
+`{{ .Token }}`, longueur du code 6). L'expéditeur intégré de Supabase n'écrit qu'aux adresses des membres de
+l'équipe du projet, et quelques fois par heure seulement : pour un test plus large, brancher un SMTP gratuit
+(Brevo, Resend…) dans *Authentication → Emails → SMTP Settings*. Dans ce mode, les écrans d'administration
+affichent « — » à la place du numéro de téléphone.
 
 ## Notifications push (VAPID)
 
@@ -83,7 +93,8 @@ update profiles
  where user_id in (select id from auth.users where phone in ('22790000000', '22790000001'));
 ```
 
-(`auth.users.phone` est stocké sans le `+`.) Pourquoi deux : personne ne confirme jamais sa propre
+(`auth.users.phone` est stocké sans le `+`. En version de test par e-mail :
+`where user_id in (select id from auth.users where email in ('a@exemple.org', 'b@exemple.org'))`.) Pourquoi deux : personne ne confirme jamais sa propre
 déclaration. Au démarrage, un administrateur seul n'a encore aucun proche confirmé dans l'arbre ; ses
 déclarations partent vers les autres administrateurs, et sans second administrateur elles resteraient
 bloquées. Le second les retrouve dans *Administration → Bloquées* (déclarations en attente que personne ne

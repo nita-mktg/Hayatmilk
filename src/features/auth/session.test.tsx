@@ -43,7 +43,10 @@ beforeEach(() => {
   mocks.verifyOtp.mockResolvedValue({ error: null });
   mocks.signOut.mockResolvedValue({ error: null });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 async function loginWithCode() {
   fireEvent.change(await screen.findByLabelText('Numéro de téléphone'), { target: { value: '90 12 34 56' } });
@@ -69,6 +72,29 @@ test('numéro envoyé en format international avec l’indicatif du pays', async
   await waitFor(() =>
     expect(mocks.verifyOtp).toHaveBeenCalledWith({ phone: '+22790123456', token: '123456', type: 'sms' }),
   );
+});
+
+test('version de test (VITE_AUTH_METHOD=email) : code reçu par e-mail', async () => {
+  vi.stubEnv('VITE_AUTH_METHOD', 'email');
+  setupRpc({ profiles: [] });
+  renderApp('/login');
+  const input = await screen.findByLabelText('Adresse e-mail');
+  expect(screen.queryByLabelText('Numéro de téléphone')).not.toBeInTheDocument();
+  fireEvent.change(input, { target: { value: 'pas-une-adresse' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code par e-mail' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Adresse e-mail invalide.');
+  expect(mocks.signInWithOtp).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: ' Aminata@Exemple.org ' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Recevoir le code par e-mail' }));
+  const code = await screen.findByLabelText('Code reçu par e-mail');
+  expect(mocks.signInWithOtp).toHaveBeenCalledWith({ email: 'aminata@exemple.org' });
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  fireEvent.change(code, { target: { value: '123456' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Valider' }));
+  await waitFor(() =>
+    expect(mocks.verifyOtp).toHaveBeenCalledWith({ email: 'aminata@exemple.org', token: '123456', type: 'email' }),
+  );
+  await waitFor(() => expect(where()).toBe('/register'));
 });
 
 test('après le code, aucun profil → redirection vers /register', async () => {
