@@ -10,13 +10,19 @@ import CompleteFamily from './features/declare/CompleteFamily';
 import NotificationsPage from './features/notifications/NotificationsPage';
 import KinshipPage from './features/kinship/KinshipPage';
 import SettingsPage from './features/settings/SettingsPage';
-import AdminPage from './features/admin/AdminPage';
+import AdminLayout from './features/admin/AdminLayout';
+import PendingProfiles from './features/admin/PendingProfiles';
+import Disputes from './features/admin/Disputes';
+import MergeTool from './features/admin/MergeTool';
+import MembersSearch from './features/admin/MembersSearch';
+import { useSession } from './features/auth/useSession';
 import SessionProvider from './features/auth/SessionProvider';
 import SessionGate from './features/auth/SessionGate';
 import JoinPage from './features/join/JoinPage';
 
 export function AppRoutes() {
   const { t } = useTranslation();
+  const { isAdmin } = useSession();
   return (
     <>
       <nav className="app-nav">
@@ -24,6 +30,7 @@ export function AppRoutes() {
         <NavLink to="/family">{t('nav.family')}</NavLink>
         <NavLink to="/notifications">{t('nav.notifications')}</NavLink>
         <NavLink to="/settings">{t('nav.settings')}</NavLink>
+        {isAdmin && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
       </nav>
       <Routes>
         <Route path="/" element={<Navigate to="/tree" replace />} />
@@ -37,7 +44,13 @@ export function AppRoutes() {
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/kinship/:personId" element={<KinshipPage />} />
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/admin/*" element={<AdminPage />} />
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<Navigate to="inscriptions" replace />} />
+          <Route path="inscriptions" element={<PendingProfiles />} />
+          <Route path="conflits" element={<Disputes />} />
+          <Route path="fusion" element={<MergeTool />} />
+          <Route path="membres" element={<MembersSearch />} />
+        </Route>
         <Route path="/join/:token" element={<JoinPage />} />
       </Routes>
     </>

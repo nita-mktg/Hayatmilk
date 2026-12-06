@@ -1,0 +1,22 @@
+import { Navigate, NavLink, Outlet } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { useSession } from '../auth/useSession';
+
+/** Console d'administration : réservée aux admins (les autres retournent à l'arbre). */
+export default function AdminLayout() {
+  const { t } = useTranslation();
+  const { isAdmin } = useSession();
+  if (!isAdmin) return <Navigate to="/tree" replace />;
+  return (
+    <main>
+      <h1>{t('page.admin')}</h1>
+      <nav className="admin-nav">
+        <NavLink to="/admin/inscriptions">{t('admin.nav.registrations')}</NavLink>
+        <NavLink to="/admin/conflits">{t('admin.nav.disputes')}</NavLink>
+        <NavLink to="/admin/fusion">{t('admin.nav.merge')}</NavLink>
+        <NavLink to="/admin/membres">{t('admin.nav.members')}</NavLink>
+      </nav>
+      <Outlet />
+    </main>
+  );
+}

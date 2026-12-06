@@ -10,7 +10,7 @@ test.each([
   ['/login', 'Connexion'],
   ['/tree/abc', 'Arbre familial'],
   ['/kinship/abc', 'Lien de parenté'],
-  ['/admin/users', 'Administration'],
+  ['/admin/inscriptions', 'Arbre familial'], // non admin : renvoyé vers l'arbre
   ['/join/tok', 'Connexion'], // le lien d'invitation mène à la connexion
 ])('route %s affiche son titre', (path, title) => {
   render(

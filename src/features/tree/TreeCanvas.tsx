@@ -13,7 +13,15 @@ const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 3;
 const DRAG_THRESHOLD = 6;
 
-export default function TreeCanvas({ win, centerId, dir }: { win: TreeWindow; centerId: string; dir: 'ltr' | 'rtl' }) {
+interface CanvasProps {
+  win: TreeWindow;
+  centerId: string;
+  dir: 'ltr' | 'rtl';
+  /** Lecture seule : ni navigation, ni détails, ni identification au toucher. */
+  readOnly?: boolean;
+}
+
+export default function TreeCanvas({ win, centerId, dir, readOnly = false }: CanvasProps) {
   const navigate = useNavigate();
   const layout = useMemo(() => layoutTree(win, centerId, dir), [win, centerId, dir]);
   const byId = useMemo(() => new Map(win.persons.map((p) => [p.id, p])), [win]);
@@ -123,6 +131,7 @@ export default function TreeCanvas({ win, centerId, dir }: { win: TreeWindow; ce
                 cx={pos.get(n.id)!.x}
                 cy={pos.get(n.id)!.y}
                 wasDragged={() => moved.current > DRAG_THRESHOLD}
+                readOnly={readOnly}
                 onSelect={(id) => navigate(`/tree/${id}`)}
                 onDetails={setDetails}
                 onIdentify={(id) => navigate(`/declare?identify=${encodeURIComponent(id)}`)}

@@ -28,6 +28,7 @@ export const mocks = {
   signInWithOtp: vi.fn(),
   verifyOtp: vi.fn(),
   signOut: vi.fn(),
+  from: vi.fn(),
   setCacheScope: vi.fn(),
   clearRpcCache: vi.fn(),
 };
@@ -40,6 +41,7 @@ export async function supabaseMockFactory() {
     setCacheScope: (...a: unknown[]) => mocks.setCacheScope(...a),
     clearRpcCache: (...a: unknown[]) => mocks.clearRpcCache(...a),
     supabase: {
+      from: (...a: unknown[]) => mocks.from(...a),
       auth: {
         getSession: (...a: unknown[]) => mocks.getSession(...a),
         signInWithOtp: (...a: unknown[]) => mocks.signInWithOtp(...a),
@@ -73,11 +75,17 @@ export function setupRpc(opts: {
 }
 
 /** Rend `element` sur la route `pattern`, à l'adresse `path`, avec un profil actif ; affiche aussi l'adresse courante (testid where). */
-export function renderRoute(element: ReactNode, path: string, pattern: string, profile: Profile = mkProfile()) {
+export function renderRoute(
+  element: ReactNode,
+  path: string,
+  pattern: string,
+  profile: Profile = mkProfile(),
+  isAdmin = false,
+) {
   const value: SessionValue = {
     status: 'ready',
     profile,
-    isAdmin: false,
+    isAdmin,
     loading: false,
     loadError: false,
     profiles: [profile],

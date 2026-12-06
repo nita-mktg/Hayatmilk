@@ -40,12 +40,13 @@ interface Props {
   cy: number;
   /** Vrai si le geste en cours est un déplacement (le toucher ne doit pas recentrer). */
   wasDragged: () => boolean;
+  readOnly?: boolean;
   onSelect: (id: string) => void;
   onDetails: (p: PersonCard) => void;
   onIdentify: (id: string) => void;
 }
 
-export default function PersonNode({ person, isCenter, cx, cy, wasDragged, onSelect, onDetails, onIdentify }: Props) {
+export default function PersonNode({ person, isCenter, cx, cy, wasDragged, readOnly = false, onSelect, onDetails, onIdentify }: Props) {
   const { t } = useTranslation();
   const photo = usePhotoUrl(person.photo_path);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -59,9 +60,10 @@ export default function PersonNode({ person, isCenter, cx, cy, wasDragged, onSel
       <div
         data-testid={`node-${person.id}`}
         className={`tree-node${person.is_placeholder ? ' tree-node-placeholder' : ''}${isCenter ? ' tree-node-center' : ''}`}
-        role="button"
-        tabIndex={0}
+        role={readOnly ? undefined : 'button'}
+        tabIndex={readOnly ? undefined : 0}
         onPointerDown={(e) => {
+          if (readOnly) return;
           if ((e.target as HTMLElement).closest('button')) return;
           longPressed.current = false;
           origin.current = { x: e.clientX, y: e.clientY };
@@ -77,10 +79,11 @@ export default function PersonNode({ person, isCenter, cx, cy, wasDragged, onSel
         onPointerLeave={cancel}
         onPointerCancel={cancel}
         onClick={(e) => {
+          if (readOnly) return;
           if ((e.target as HTMLElement).closest('button') || longPressed.current || wasDragged()) return;
           onSelect(person.id);
         }}
-        onKeyDown={(e) => e.key === 'Enter' && onSelect(person.id)}
+        onKeyDown={(e) => !readOnly && e.key === 'Enter' && onSelect(person.id)}
       >
         <div className="tree-node-head">
           {photo ? (
@@ -98,16 +101,18 @@ export default function PersonNode({ person, isCenter, cx, cy, wasDragged, onSel
             </small>
           </div>
         </div>
-        <div className="tree-node-actions">
-          {person.is_placeholder && (
-            <button type="button" onClick={() => onIdentify(person.id)}>
-              {t('tree.identify')}
+        {!readOnly && (
+          <div className="tree-node-actions">
+            {person.is_placeholder && (
+              <button type="button" onClick={() => onIdentify(person.id)}>
+                {t('tree.identify')}
+              </button>
+            )}
+            <button type="button" onClick={() => onDetails(person)}>
+              {t('tree.details')}
             </button>
-          )}
-          <button type="button" onClick={() => onDetails(person)}>
-            {t('tree.details')}
-          </button>
-        </div>
+          </div>
+        )}
       </div>
     </foreignObject>
   );
