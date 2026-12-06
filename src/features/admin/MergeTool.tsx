@@ -28,7 +28,7 @@ function Slot({ label, person, exclude, onPick }: { label: string; person: Perso
         <p>
           <Name person={person} />
           {person.birth_year ? ` (${person.birth_year})` : ''}{' '}
-          <button type="button" onClick={() => onPick(null)}>
+          <button type="button" className="btn ghost sm" onClick={() => onPick(null)}>
             {t('admin.merge.change')}
           </button>
         </p>
@@ -63,12 +63,12 @@ function Preview({ keep, drop }: { keep: PersonCard; drop: PersonCard }) {
   }, [keep.id, drop.id]);
 
   return (
-    <section>
+    <section className="panel">
       <h3>{t('admin.merge.preview')}</h3>
       {failed && <p role="alert">{t('admin.merge.previewError')}</p>}
       {!rel && !failed && <p role="status">{t('app.loading')}</p>}
-      {rel?.length === 0 && <p>{t('admin.merge.noLinks')}</p>}
-      <ul>
+      {rel?.length === 0 && <p className="muted">{t('admin.merge.noLinks')}</p>}
+      <ul className="list">
         {rel?.map((p) => (
           <li key={p.id}>
             <Name person={p} />
@@ -138,19 +138,20 @@ export default function MergeTool() {
   };
 
   return (
-    <section>
+    <section className="admin-section">
       <h2>{t('admin.nav.merge')}</h2>
       <h3>{t('admin.merge.suggestions')}</h3>
-      {suggestions.length === 0 && <p>{t('admin.merge.noSuggestions')}</p>}
-      <ul>
+      {suggestions.length === 0 && <p className="muted">{t('admin.merge.noSuggestions')}</p>}
+      <ul className="admin-list">
         {suggestions.map((s) => (
-          <li key={s.id}>
+          <li key={s.id} className="admin-card">
             <Trans
               i18nKey="admin.merge.suggestionLine"
               components={{ placeholder: <Name person={s.placeholder} />, person: <Name person={s.person} /> }}
             />{' '}
             <button
               type="button"
+              className="btn sm"
               onClick={() => {
                 setKeep(s.person);
                 setDrop(s.placeholder);
@@ -162,6 +163,7 @@ export default function MergeTool() {
             </button>
             <button
               type="button"
+              className="btn ghost sm"
               onClick={() => {
                 dropSuggestion(s.id);
                 void rpc('mark_notification_read', { p_id: s.id }).catch(() => {});
@@ -187,7 +189,11 @@ export default function MergeTool() {
           />
         </>
       )}
-      {done && <p role="status">{t('admin.merge.done')}</p>}
+      {done && (
+        <p role="status" className="banner good">
+          {t('admin.merge.done')}
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
     </section>
   );

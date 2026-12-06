@@ -58,8 +58,8 @@ export default function VisibilityForm({ personId, visibility, privateData }: Pr
   }
 
   return (
-    <form onSubmit={(e) => void save(e)} noValidate>
-      <fieldset>
+    <form className="panel" onSubmit={(e) => void save(e)} noValidate>
+      <fieldset className="field-grid">
         <legend>{t('settings.visibility.title')}</legend>
         {FIELDS.map((f) => (
           <label key={f}>
@@ -74,7 +74,7 @@ export default function VisibilityForm({ personId, visibility, privateData }: Pr
           </label>
         ))}
       </fieldset>
-      <fieldset>
+      <fieldset className="field-grid">
         <legend>{t('settings.private.title')}</legend>
         {PRIVATE_FIELDS.map((f) => (
           <label key={f}>

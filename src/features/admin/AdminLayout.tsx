@@ -8,9 +8,9 @@ export default function AdminLayout() {
   const { isAdmin } = useSession();
   if (!isAdmin) return <Navigate to="/tree" replace />;
   return (
-    <main>
+    <main className="admin-page">
       <h1>{t('page.admin')}</h1>
-      <nav className="admin-nav">
+      <nav className="seg admin-nav" aria-label={t('page.admin')}>
         <NavLink to="/admin/inscriptions">{t('admin.nav.registrations')}</NavLink>
         <NavLink to="/admin/conflits">{t('admin.nav.disputes')}</NavLink>
         <NavLink to="/admin/bloquees">{t('admin.nav.stuck')}</NavLink>

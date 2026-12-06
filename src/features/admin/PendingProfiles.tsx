@@ -34,8 +34,12 @@ function Pending({ item, onDecided }: { item: PendingProfile; onDecided: () => v
         <Name person={item.person} />
         {item.person.birth_year ? ` (${item.person.birth_year})` : ''}
       </h2>
-      <p>{t('admin.reg.phone', { phone: item.phone ?? '—' })}</p>
-      <p>{t('admin.reg.otherProfiles', { count: item.other_profiles_on_phone })}</p>
+      <p className="muted">{t('admin.reg.phone', { phone: item.phone ?? '—' })}</p>
+      <p>
+        <span className={item.other_profiles_on_phone > 0 ? 'chip warn' : 'chip'}>
+          {t('admin.reg.otherProfiles', { count: item.other_profiles_on_phone })}
+        </span>
+      </p>
       {fields.length > 0 && (
         <dl>
           {fields.map(([k, v]) => (
@@ -47,7 +51,7 @@ function Pending({ item, onDecided }: { item: PendingProfile; onDecided: () => v
         </dl>
       )}
       <h3>{t('admin.reg.similar')}</h3>
-      {item.similar.length === 0 && <p>{t('admin.reg.noSimilar')}</p>}
+      {item.similar.length === 0 && <p className="muted small">{t('admin.reg.noSimilar')}</p>}
       <ul>
         {item.similar.map((s) => (
           <li key={s.person.id}>
@@ -63,11 +67,12 @@ function Pending({ item, onDecided }: { item: PendingProfile; onDecided: () => v
         ))}
       </ul>
       <div className="admin-actions">
-        <button type="button" disabled={busy} onClick={() => void decide(true)}>
+        <button type="button" className="btn" disabled={busy} onClick={() => void decide(true)}>
           {t('admin.reg.approve')}
         </button>
         <ConfirmAction
           label={t('admin.reg.refuse')}
+          tone="danger"
           question={t('admin.reg.confirmRefuse')}
           disabled={busy}
           onConfirm={() => void decide(false)}
@@ -95,7 +100,7 @@ export default function PendingProfiles() {
   }, []);
 
   return (
-    <section>
+    <section className="admin-section">
       <h2>{t('admin.nav.registrations')}</h2>
       {failed && <p role="alert">{t('admin.loadError')}</p>}
       {!items && !failed && <p role="status">{t('app.loading')}</p>}

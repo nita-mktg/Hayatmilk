@@ -33,7 +33,7 @@ export default function PhotoUpload({ personId }: { personId: string }) {
   }
 
   return (
-    <section>
+    <section className="panel">
       <h2>{t('settings.photo.title')}</h2>
       <label>
         {t('settings.photo.choose')}

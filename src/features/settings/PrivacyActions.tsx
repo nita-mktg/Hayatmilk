@@ -67,36 +67,42 @@ export default function PrivacyActions({ profileId, personId }: Props) {
   }
 
   return (
-    <section>
+    <section className="panel danger-zone">
       <h2>{t('settings.privacy.title')}</h2>
-      <button type="button" onClick={() => void download()}>
-        {t('settings.export')}
-      </button>
-      {step === 0 && (
-        <button type="button" onClick={() => setStep(1)}>
-          {t('settings.delete')}
+      <div className="actions">
+        <button type="button" className="btn ghost" onClick={() => void download()}>
+          {t('settings.export')}
         </button>
-      )}
+        {step === 0 && (
+          <button type="button" className="btn soft-bad" onClick={() => setStep(1)}>
+            {t('settings.delete')}
+          </button>
+        )}
+      </div>
       {step === 1 && (
-        <div role="group" aria-label={t('settings.delete')}>
+        <div role="group" aria-label={t('settings.delete')} className="confirm-box">
           <p>{t('settings.delete.explain')}</p>
-          <button type="button" onClick={() => setStep(2)}>
-            {t('settings.delete.continue')}
-          </button>
-          <button type="button" onClick={() => setStep(0)}>
-            {t('settings.cancel')}
-          </button>
+          <div className="actions">
+            <button type="button" className="btn danger" onClick={() => setStep(2)}>
+              {t('settings.delete.continue')}
+            </button>
+            <button type="button" className="btn outline" onClick={() => setStep(0)}>
+              {t('settings.cancel')}
+            </button>
+          </div>
         </div>
       )}
       {step === 2 && (
-        <div role="alertdialog" aria-label={t('settings.delete.confirm_title')}>
+        <div role="alertdialog" aria-label={t('settings.delete.confirm_title')} className="confirm-box">
           <p>{t('settings.delete.confirm_title')}</p>
-          <button type="button" disabled={busy} onClick={() => void remove()}>
-            {t('settings.delete.confirm')}
-          </button>
-          <button type="button" disabled={busy} onClick={() => setStep(0)}>
-            {t('settings.cancel')}
-          </button>
+          <div className="actions">
+            <button type="button" className="btn danger" disabled={busy} onClick={() => void remove()}>
+              {t('settings.delete.confirm')}
+            </button>
+            <button type="button" className="btn outline" disabled={busy} onClick={() => setStep(0)}>
+              {t('settings.cancel')}
+            </button>
+          </div>
         </div>
       )}
       {error && <p role="alert">{error}</p>}

@@ -23,7 +23,7 @@ export default function PushSection() {
   }
 
   return (
-    <section>
+    <section className="panel">
       <h2>{t('settings.push.title')}</h2>
       {state === 'ios_install' ? (
         <div role="note">
@@ -31,7 +31,7 @@ export default function PushSection() {
           <p>{t('settings.push.ios_guide')}</p>
         </div>
       ) : (
-        <button type="button" onClick={() => void enable()} disabled={state === 'enabled'}>
+        <button type="button" className="btn navy" onClick={() => void enable()} disabled={state === 'enabled'}>
           {t('settings.push.enable')}
         </button>
       )}

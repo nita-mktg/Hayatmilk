@@ -45,7 +45,7 @@ function StuckCard({ item, onDecided }: { item: Stuck; onDecided: () => void }) 
         </p>
       )}
       {item.can_decide ? (
-        <>
+        <div className="admin-actions">
           <ConfirmAction
             label={t('admin.stuck.confirm')}
             question={t('admin.stuck.confirmQuestion')}
@@ -55,12 +55,13 @@ function StuckCard({ item, onDecided }: { item: Stuck; onDecided: () => void }) 
           <ConfirmAction
             label={t('admin.dispute.reject')}
             question={t('admin.stuck.rejectQuestion')}
+            tone="danger"
             disabled={busy}
             onConfirm={() => decide(false)}
           />
-        </>
+        </div>
       ) : (
-        <p>{t('admin.stuck.own')}</p>
+        <p className="muted small">{t('admin.stuck.own')}</p>
       )}
       {error && <p role="alert">{error}</p>}
     </li>
@@ -84,9 +85,9 @@ export default function StuckDeclarations() {
   }, []);
 
   return (
-    <section>
+    <section className="admin-section">
       <h2>{t('admin.nav.stuck')}</h2>
-      <p>{t('admin.stuck.intro')}</p>
+      <p className="muted">{t('admin.stuck.intro')}</p>
       {failed && <p role="alert">{t('admin.loadError')}</p>}
       {!items && !failed && <p role="status">{t('app.loading')}</p>}
       {items?.length === 0 && <p>{t('admin.stuck.empty')}</p>}

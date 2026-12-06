@@ -18,6 +18,8 @@ interface Member {
   phone: string | null;
 }
 
+const MEMBER_CHIP: Record<Member['status'], string> = { approved: 'good', pending: 'warn', suspended: 'bad', rejected: 'bad' };
+
 function MemberRow({ member, isSelf, onChanged }: { member: Member; isSelf: boolean; onChanged: (m: Member) => void }) {
   const { t } = useTranslation();
   const { run, busy, error } = useAdminAction();
@@ -30,15 +32,17 @@ function MemberRow({ member, isSelf, onChanged }: { member: Member; isSelf: bool
   return (
     <li className="admin-card">
       <p>
-        <strong>{member.display_name ?? '—'}</strong> · {member.phone ?? '—'}
+        <strong className="profile-name">{member.display_name ?? '—'}</strong> · <span className="muted">{member.phone ?? '—'}</span>
       </p>
-      <p>
-        {t(`admin.members.status.${member.status}`)} · {t(`admin.members.role.${member.role}`)}
+      <p className="actions">
+        <span className={`chip ${MEMBER_CHIP[member.status] ?? ''}`}>{t(`admin.members.status.${member.status}`)}</span>
+        <span className={member.role === 'admin' ? 'chip navy' : 'chip'}>{t(`admin.members.role.${member.role}`)}</span>
       </p>
       {active && !isSelf && (
         <ConfirmAction
           label={suspended ? t('admin.members.reactivate') : t('admin.members.suspend')}
           question={suspended ? t('admin.members.confirmReactivate') : t('admin.members.confirmSuspend')}
+          tone={suspended ? 'neutral' : 'danger'}
           disabled={busy}
           onConfirm={() =>
             void run(
@@ -63,7 +67,7 @@ function MemberRow({ member, isSelf, onChanged }: { member: Member; isSelf: bool
       )}
       {member.status === 'approved' && (
         <div>
-          <button type="button" onClick={() => setAttaching((a) => !a)}>
+          <button type="button" className="btn ghost sm" onClick={() => setAttaching((a) => !a)}>
             {t('admin.members.attach')}
           </button>
           {attaching && !picked && (
@@ -86,7 +90,7 @@ function MemberRow({ member, isSelf, onChanged }: { member: Member; isSelf: bool
                   )
                 }
               />
-              <button type="button" onClick={() => setPicked(null)}>
+              <button type="button" className="btn outline sm" onClick={() => setPicked(null)}>
                 {t('admin.cancel')}
               </button>
             </p>
@@ -119,9 +123,10 @@ export default function MembersSearch() {
   };
 
   return (
-    <section>
+    <section className="admin-section">
       <h2>{t('admin.nav.members')}</h2>
       <form
+        className="admin-search"
         onSubmit={(e) => {
           e.preventDefault();
           void search();
@@ -134,7 +139,7 @@ export default function MembersSearch() {
         <button type="submit">{t('admin.members.searchButton')}</button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {results?.length === 0 && <p>{t('admin.members.none')}</p>}
+      {results?.length === 0 && <p className="muted">{t('admin.members.none')}</p>}
       <ul className="admin-list">
         {results?.map((m) => (
           <MemberRow

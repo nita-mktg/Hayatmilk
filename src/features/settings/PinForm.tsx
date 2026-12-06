@@ -33,7 +33,7 @@ export default function PinForm({ profileId, hasPin: initial }: { profileId: str
   }
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form className="panel" onSubmit={submit} noValidate>
       <fieldset>
         <legend>{t('settings.pin.title')}</legend>
         {hasPin && (
@@ -48,14 +48,16 @@ export default function PinForm({ profileId, hasPin: initial }: { profileId: str
         </label>
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
-        <button type="submit" disabled={!next}>
-          {t('settings.pin.save')}
-        </button>
-        {hasPin && (
-          <button type="button" onClick={() => void apply(null)}>
-            {t('settings.pin.remove')}
+        <div className="actions">
+          <button type="submit" disabled={!next}>
+            {t('settings.pin.save')}
           </button>
-        )}
+          {hasPin && (
+            <button type="button" className="btn ghost" onClick={() => void apply(null)}>
+              {t('settings.pin.remove')}
+            </button>
+          )}
+        </div>
       </fieldset>
     </form>
   );

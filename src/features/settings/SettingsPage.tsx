@@ -36,15 +36,17 @@ export default function SettingsPage() {
 
   if (!profile) return null;
   return (
-    <main>
+    <main className="narrow">
       <h1>{t('page.settings')}</h1>
-      <LanguageSelect />
+      <div className="panel">
+        <LanguageSelect />
+      </div>
       {error && <p role="alert">{error}</p>}
       <PinForm profileId={profile.profile_id} hasPin={profile.has_pin} />
       {settings ? (
         <VisibilityForm personId={profile.person_id} visibility={settings.visibility} privateData={settings.private} />
       ) : (
-        !error && <p>{t('app.loading')}</p>
+        !error && <p className="muted">{t('app.loading')}</p>
       )}
       <PhotoUpload personId={profile.person_id} />
       <PushSection />

@@ -74,7 +74,7 @@ function DisputeCard({ item, onResolved }: { item: Dispute; onResolved: () => vo
           );
         }}
       >
-        <fieldset>
+        <fieldset className="pills">
           <legend>{t('admin.dispute.decision')}</legend>
           <label>
             <input type="radio" name={`d-${item.dispute_id}`} checked={uphold === true} onChange={() => setUphold(true)} />
@@ -115,7 +115,7 @@ export default function Disputes() {
   }, []);
 
   return (
-    <section>
+    <section className="admin-section">
       <h2>{t('admin.nav.disputes')}</h2>
       {failed && <p role="alert">{t('admin.loadError')}</p>}
       {!items && !failed && <p role="status">{t('app.loading')}</p>}

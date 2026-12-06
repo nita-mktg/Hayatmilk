@@ -6,16 +6,18 @@ interface Props {
   question: ReactNode;
   onConfirm: () => void;
   disabled?: boolean;
+  /** danger : action destructive (refus, rejet), en rouge. */
+  tone?: 'danger' | 'neutral';
 }
 
 /** Bouton d'action destructive : un premier clic demande confirmation, rien n'est envoyé avant. */
-export default function ConfirmAction({ label, question, onConfirm, disabled = false }: Props) {
+export default function ConfirmAction({ label, question, onConfirm, disabled = false, tone = 'neutral' }: Props) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
 
   if (!asking) {
     return (
-      <button type="button" disabled={disabled} onClick={() => setAsking(true)}>
+      <button type="button" className={`btn ${tone === 'danger' ? 'soft-bad' : 'outline'} sm`} disabled={disabled} onClick={() => setAsking(true)}>
         {label}
       </button>
     );
@@ -25,6 +27,7 @@ export default function ConfirmAction({ label, question, onConfirm, disabled = f
       <span>{question}</span>
       <button
         type="button"
+        className={`btn sm ${tone === 'danger' ? 'danger' : ''}`}
         disabled={disabled}
         onClick={() => {
           setAsking(false);
@@ -33,7 +36,7 @@ export default function ConfirmAction({ label, question, onConfirm, disabled = f
       >
         {t('admin.confirm')}
       </button>
-      <button type="button" onClick={() => setAsking(false)}>
+      <button type="button" className="btn outline sm" onClick={() => setAsking(false)}>
         {t('admin.cancel')}
       </button>
     </span>
