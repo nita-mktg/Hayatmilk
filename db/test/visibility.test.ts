@@ -459,6 +459,22 @@ describe('kw_can_read_photo (lecture du bucket photos)', () => {
     expect(await canRead(guardian, `${minor}/extra.jpg`)).toBe(true);
   });
 
+  test('photo de profil d’un mineur : famille proche et gardien seulement (fichier et person_card)', async () => {
+    const guardian = await member('GuardianP');
+    const stranger = await member('StrangerP');
+    const minor = await person({ guardian: guardian.person, birthYear: thisYear - 10 });
+    const portrait = `${minor}/portrait.jpg`;
+    await updatePerson(guardian, minor, { photo_path: portrait });
+    expect(await canRead(stranger, portrait)).toBe(false);
+    expect(await canRead(guardian, portrait)).toBe(true);
+    expect((await card(stranger, minor))!.photo_path).toBeNull();
+    expect((await card(guardian, minor))!.photo_path).toBe(portrait);
+    // devenu majeur (année de naissance connue) : règle normale, visible de tout membre
+    await db.query('update persons set birth_year = $2 where id = $1', [minor, thisYear - 30]);
+    expect(await canRead(stranger, portrait)).toBe(true);
+    expect((await card(stranger, minor))!.photo_path).toBe(portrait);
+  });
+
   test('profil en attente : rien de lisible', async () => {
     const { owner } = await family();
     await updatePerson(owner, owner.person, { photo_path: `${owner.person}/profil.jpg` });
