@@ -25,8 +25,12 @@ export default function DetailsPanel({ person, onClose }: { person: PersonCard; 
           </div>
         ))}
       </h2>
-      {person.is_deceased && <p>{t('tree.deceased')}</p>}
-      {person.is_placeholder && <p>{t('tree.toComplete')}</p>}
+      {(person.is_deceased || person.is_placeholder) && (
+        <p className="actions">
+          {person.is_deceased && <span className="chip">{t('tree.deceased')}</span>}
+          {person.is_placeholder && <span className="chip warn">{t('tree.toComplete')}</span>}
+        </p>
+      )}
       <dl>
         {fields
           .filter(([, v]) => v !== null && v !== '')
@@ -39,7 +43,9 @@ export default function DetailsPanel({ person, onClose }: { person: PersonCard; 
             </div>
           ))}
       </dl>
-      <Link to={`/kinship/${person.id}`}>{t('tree.kinshipLink')}</Link>
+      <Link className="btn" to={`/kinship/${person.id}`}>
+        {t('tree.kinshipLink')}
+      </Link>
     </aside>
   );
 }

@@ -115,6 +115,7 @@ export default function TreeCanvas({ win, centerId, dir, readOnly = false }: Can
                 y1={y1}
                 x2={x2}
                 y2={y2}
+                className={e.status === 'disputed' ? 'tree-edge tree-edge-disputed' : 'tree-edge'}
                 stroke={e.status === 'disputed' ? '#c0392b' : '#555'}
                 strokeWidth={2}
                 strokeDasharray={e.status === 'confirmed' ? undefined : '6 4'}

@@ -41,26 +41,36 @@ export default function TreePage() {
   const offerFamily = !!profile && !localStorage.getItem(FAMILY_OFFERED_KEY + profile.profile_id);
 
   return (
-    <main>
+    <main className="tree-page">
       <h1>{t('page.tree')}</h1>
       {offerFamily && (
-        <p>
+        <p className="banner">
           <Link to="/family">{t('family.offer')}</Link>
         </p>
       )}
       <SearchBox />
-      <button type="button" onClick={() => grow('up')} disabled={depth.up >= MAX_DEPTH}>
-        {t('tree.moreUp')}
-      </button>
-      {failed && <p role="alert">{t('tree.loadError')}</p>}
-      {!win && !failed && centerId && <p>{t('tree.loading')}</p>}
-      {win && centerId && <TreeCanvas win={win} centerId={centerId} dir={dir} />}
-      <button type="button" onClick={() => grow('down')} disabled={depth.down >= MAX_DEPTH}>
-        {t('tree.moreDown')}
-      </button>
-      <p>
-        <small>{t('tree.zoomHint')}</small>
-      </p>
+      <div className="tree-stage">
+        <button
+          type="button"
+          className="btn outline sm tree-more"
+          onClick={() => grow('up')}
+          disabled={depth.up >= MAX_DEPTH}
+        >
+          {t('tree.moreUp')}
+        </button>
+        {failed && <p role="alert">{t('tree.loadError')}</p>}
+        {!win && !failed && centerId && <p className="muted">{t('tree.loading')}</p>}
+        {win && centerId && <TreeCanvas win={win} centerId={centerId} dir={dir} />}
+        <button
+          type="button"
+          className="btn outline sm tree-more"
+          onClick={() => grow('down')}
+          disabled={depth.down >= MAX_DEPTH}
+        >
+          {t('tree.moreDown')}
+        </button>
+      </div>
+      <p className="muted small tree-hint">{t('tree.zoomHint')}</p>
     </main>
   );
 }
