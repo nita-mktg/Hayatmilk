@@ -75,7 +75,8 @@ function writeCache(s: string, key: string, data: unknown): void {
 
 const NETWORK_RE = /Failed to fetch|NetworkError|Load failed/i;
 
-function isNetworkFailure(e: unknown): boolean {
+/** Échec réseau réel (pas de réponse du serveur). */
+export function isNetworkFailure(e: unknown): boolean {
   if (!(e instanceof KwError) || e.code !== 'KW_UNKNOWN') return false;
   const c = e.cause as { status?: number; message?: string } | undefined;
   if (c?.status) return false; // le serveur a répondu (403, 500…)

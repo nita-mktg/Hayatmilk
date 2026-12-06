@@ -311,3 +311,55 @@ test('/waiting : le sélecteur enregistre la langue sur le profil actif (set_loc
   await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('set_locale', { p_locale: 'ar' }));
   expect(localStorage.getItem('kw.lang')).toBe('ar');
 });
+
+const offlineError = () => new KwError('KW_UNKNOWN', 'TypeError: Failed to fetch', { message: 'TypeError: Failed to fetch' });
+
+test('redémarrage avec le même profil : le cache de lecture n’est pas vidé', async () => {
+  localStorage.setItem('kw.profile', 'p1');
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  setupRpc({ profiles: [mkProfile()] });
+  renderApp('/tree');
+  await waitFor(() => expect(mocks.setCacheScope).toHaveBeenLastCalledWith('p1'));
+  expect(mocks.clearRpcCache).not.toHaveBeenCalled();
+});
+
+test('redémarrage hors ligne : profil mémorisé ouvert en lecture seule', async () => {
+  // premier lancement en ligne : les profils sont mémorisés
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  setupRpc({ profiles: [mkProfile()] });
+  renderApp('/tree');
+  await waitFor(() => expect(mocks.setCacheScope).toHaveBeenLastCalledWith('p1'));
+  cleanup();
+  mocks.clearRpcCache.mockClear();
+  mocks.setCacheScope.mockClear();
+
+  // redémarrage sans réseau
+  mocks.rpc.mockReset();
+  mocks.rpc.mockRejectedValue(offlineError());
+  renderApp('/tree');
+  expect(await screen.findByText('Hors ligne : lecture seule')).toBeInTheDocument();
+  expect(where()).toBe('/tree');
+  expect(mocks.setCacheScope).toHaveBeenLastCalledWith('p1');
+  expect(mocks.clearRpcCache).not.toHaveBeenCalled();
+  expect(mocks.rpc).not.toHaveBeenCalledWith('switch_profile', expect.anything());
+});
+
+test('hors ligne sans profil mémorisé : message d’erreur de chargement (jamais /register)', async () => {
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  mocks.rpc.mockRejectedValue(offlineError());
+  renderApp('/tree');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger vos profils');
+});
+
+test('hors ligne : un profil protégé par PIN n’est pas ouvert sans contrôle', async () => {
+  localStorage.setItem('kw.profile', 'p1');
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  setupRpc({ profiles: [mkProfile({ has_pin: true })] });
+  renderApp('/profiles');
+  await screen.findByLabelText('Code PIN');
+  cleanup();
+  mocks.rpc.mockRejectedValue(offlineError());
+  renderApp('/tree');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger vos profils');
+  expect(mocks.setCacheScope).not.toHaveBeenCalledWith('p1');
+});

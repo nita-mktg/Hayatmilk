@@ -20,6 +20,8 @@ export type SessionValue = {
   loading: boolean;
   /** my_profiles a échoué : l'état des profils est inconnu (jamais traité comme « aucun profil »). */
   loadError: boolean;
+  /** Démarrage hors ligne sur le profil mémorisé : lecture seule des données en cache. */
+  offline: boolean;
   /** Profils du compte courant (vide hors connexion). */
   profiles: MyProfile[];
   /** Relit la session et les profils, et choisit seul le profil si possible. */
@@ -38,6 +40,7 @@ export const SessionContext = createContext<SessionValue>({
   isAdmin: false,
   loading: false,
   loadError: false,
+  offline: false,
   profiles: [],
   refresh: noop,
   selectProfile: noop,

@@ -119,6 +119,7 @@
   "waiting.change": "Changer de profil",
   "session.load_error": "Impossible de charger vos profils. Vérifiez votre connexion.",
   "session.retry": "Réessayer",
+  "session.offline": "Hors ligne : lecture seule",
   "register.sex_required": "Indiquez votre sexe.",
   "register.birth_year_invalid": "Indiquez une année de naissance valide.",
   "tree.moreUp": "+ générations (ascendants)",

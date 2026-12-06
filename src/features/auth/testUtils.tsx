@@ -88,6 +88,7 @@ export function renderRoute(
     isAdmin,
     loading: false,
     loadError: false,
+    offline: false,
     profiles: [profile],
     refresh: async () => {},
     selectProfile: async () => {},

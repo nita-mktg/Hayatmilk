@@ -119,6 +119,7 @@
   "waiting.change": "تغيير الملف",
   "session.load_error": "تعذر تحميل ملفاتك. تحقق من اتصالك.",
   "session.retry": "إعادة المحاولة",
+  "session.offline": "غير متصل: للقراءة فقط",
   "register.sex_required": "حدد جنسك.",
   "register.birth_year_invalid": "أدخل سنة ميلاد صحيحة.",
   "tree.moreUp": "+ أجيال (الأسلاف)",

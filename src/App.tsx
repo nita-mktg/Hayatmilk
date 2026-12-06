@@ -22,7 +22,7 @@ import JoinPage from './features/join/JoinPage';
 
 export function AppRoutes() {
   const { t } = useTranslation();
-  const { isAdmin } = useSession();
+  const { isAdmin, offline } = useSession();
   return (
     <>
       <nav className="app-nav">
@@ -32,6 +32,11 @@ export function AppRoutes() {
         <NavLink to="/settings">{t('nav.settings')}</NavLink>
         {isAdmin && <NavLink to="/admin">{t('nav.admin')}</NavLink>}
       </nav>
+      {offline && (
+        <p role="status" className="offline-banner">
+          {t('session.offline')}
+        </p>
+      )}
       <Routes>
         <Route path="/" element={<Navigate to="/tree" replace />} />
         <Route path="/login" element={<LoginPage />} />
