@@ -204,7 +204,14 @@ test('/login : le sélecteur de langue passe l’interface en arabe (rtl)', asyn
   expect(document.documentElement.dir).toBe('rtl');
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('تسجيل الدخول');
   const labels = screen.getAllByRole('option').map((o) => o.textContent);
-  expect(labels).toEqual(expect.arrayContaining(['Français', 'العربية', 'ⵜⴰⵎⴰⵌⴰⵖⵜ']));
+  expect(labels).toEqual(expect.arrayContaining(['Français', 'العربية', 'ⵜⴰⵎⴰⵌⴰⵖⵜ (الترجمة جارية)']));
+});
+
+test('sélecteur de langue : le tamasheq est signalé « traduction en cours »', async () => {
+  renderApp('/login');
+  await screen.findByLabelText('Langue');
+  const labels = screen.getAllByRole('option').map((o) => o.textContent);
+  expect(labels.slice(0, 3)).toEqual(['Français', 'العربية', 'ⵜⴰⵎⴰⵌⴰⵖⵜ (traduction en cours)']);
 });
 
 test('choisir un profil dont la langue est « ar » applique cette langue', async () => {

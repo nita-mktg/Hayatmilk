@@ -24,6 +24,8 @@ export default function LanguageSelect() {
         {LANGS.map((l) => (
           <option key={l} value={l} lang={l}>
             {t(`lang.${l}`, { lng: l })}
+            {/* traductions tamasheq fournies par la communauté : encore en cours */}
+            {l === 'tmh' && ` ${t('lang.inProgress')}`}
           </option>
         ))}
       </select>

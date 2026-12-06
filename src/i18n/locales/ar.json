@@ -23,6 +23,7 @@
   "lang.fr": "Français",
   "lang.ar": "العربية",
   "lang.tmh": "ⵜⴰⵎⴰⵌⴰⵖⵜ",
+  "lang.inProgress": "(الترجمة جارية)",
   "errors.generic": "حدث خطأ.",
   "errors.KW_FORBIDDEN": "ليست لديك صلاحية القيام بهذا الإجراء.",
   "errors.KW_INVALID": "المعلومات المدخلة غير صالحة.",

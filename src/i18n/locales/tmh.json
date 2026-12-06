@@ -25,6 +25,7 @@
   "lang.fr": "Français",
   "lang.ar": "العربية",
   "lang.tmh": "ⵜⴰⵎⴰⵌⴰⵖⵜ",
+  "lang.inProgress": "(traduction en cours)",
   "errors.generic": "Une erreur est survenue.",
   "errors.KW_FORBIDDEN": "Vous n'avez pas le droit d'effectuer cette action.",
   "errors.KW_INVALID": "Les informations saisies sont invalides.",
