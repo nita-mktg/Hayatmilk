@@ -220,3 +220,51 @@ describe('kw_claim_push_slot', () => {
     expect(await code(db.as(null).query('select kw_claim_push_slot($1)', [n]))).toMatch(/permission denied/);
   });
 });
+
+describe('langue au premier lancement', () => {
+  test('register_profile enregistre p_locale ; valeur invalide refusée ; défaut fr', async () => {
+    const u = await db.createUser(`+2279800${String(++phoneSeq).padStart(4, '0')}`);
+    const names = JSON.stringify([{ script: 'latin', given_name: 'Aza', family_name: 'Ag Test' }]);
+    const reg = (loc: string | null) =>
+      db.as(u).query<{ id: string }>(
+        "select register_profile($1::jsonb, 'M', $2, '{}'::jsonb, null, null, $3) as id",
+        [names, adultYear, loc],
+      );
+    expect(await code(reg('en'))).toBe('KW_INVALID');
+    const [{ id }] = await reg('ar');
+    const [{ locale }] = await db.query<{ locale: string }>('select locale from profiles where id = $1', [id]);
+    expect(locale).toBe('ar');
+    const [{ id: id2 }] = await reg(null);
+    const [{ locale: l2 }] = await db.query<{ locale: string }>('select locale from profiles where id = $1', [id2]);
+    expect(l2).toBe('fr');
+  });
+
+  test('un profil en attente peut appeler set_locale ; pas un profil rejeté ni sans profil actif', async () => {
+    const u = await db.createUser(`+2279800${String(++phoneSeq).padStart(4, '0')}`);
+    const [{ id }] = await db
+      .as(u)
+      .query<{ id: string }>("select register_profile($1::jsonb, 'M', $2, '{}'::jsonb) as id", [
+        JSON.stringify([{ script: 'latin', given_name: 'Attente', family_name: null }]),
+        adultYear,
+      ]);
+    expect(await code(db.as(u).query("select set_locale('ar')"))).toBe('KW_FORBIDDEN'); // aucun profil actif
+    await db.as(u).query('select switch_profile($1, null)', [id]);
+    await db.as(u).query("select set_locale('ar')");
+    const [{ locale }] = await db.query<{ locale: string }>('select locale from profiles where id = $1', [id]);
+    expect(locale).toBe('ar');
+    await db.query("update profiles set status = 'rejected' where id = $1", [id]);
+    expect(await code(db.as(u).query("select set_locale('fr')"))).toBe('KW_FORBIDDEN');
+  });
+
+  test('impossible d’agir sur le profil d’un autre compte', async () => {
+    const a = await member('Aghali');
+    const b = await member('Moussa');
+    // le profil actif de b n'est jamais celui de a : set_locale de b ne touche que b
+    await db.as(b.user).query("select set_locale('tmh')");
+    const rows = await db.query<{ id: string; locale: string }>('select id, locale from profiles where id in ($1, $2)', [a.profile, b.profile]);
+    expect(rows.find((r) => r.id === a.profile)?.locale).toBe('fr');
+    expect(rows.find((r) => r.id === b.profile)?.locale).toBe('tmh');
+    // switch_profile vers un profil d'autrui est refusé : il ne peut donc pas devenir actif
+    expect(await code(db.as(b.user).query('select switch_profile($1, null)', [a.profile]))).toBe('KW_FORBIDDEN');
+  });
+});

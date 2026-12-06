@@ -17,7 +17,7 @@ const emptyNames = (): NameFields => ({
 });
 
 export default function RegisterPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { selectProfile } = useSession();
   const [names, setNames] = useState<NameFields>(emptyNames);
   const [sex, setSex] = useState<'M' | 'F' | ''>('');
@@ -61,6 +61,7 @@ export default function RegisterPage() {
         p_birth_year: year,
         p_registration,
         p_pin: pin || null,
+        p_locale: i18n.language,
         ...(invitation ? { p_invitation: invitation } : {}),
       });
       clearInvitation();

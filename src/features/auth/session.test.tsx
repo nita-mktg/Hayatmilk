@@ -271,3 +271,43 @@ test('sélection d’un autre profil actif : abonnement push retiré avant le ch
   fireEvent.click(await screen.findByText('go-p2'));
   await waitFor(() => expect(order).toEqual(['switch', 'unsub', 'switch']));
 });
+
+test('inscription : la langue choisie est envoyée, et l’activation du profil la conserve', async () => {
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  setupRpc({ profiles: [] });
+  renderApp('/register');
+  fireEvent.change(await screen.findByLabelText('Langue'), { target: { value: 'ar' } });
+  expect(document.documentElement.lang).toBe('ar');
+  // le profil créé porte la langue choisie : l'activation ne la repasse pas en français
+  setupRpc({ profiles: [mkProfile({ status: 'pending', locale: 'ar' } as never)] });
+  const { selectProfile } = await (async () => {
+    let ctx!: ReturnType<typeof useSession>;
+    function Grab() {
+      ctx = useSession();
+      return null;
+    }
+    render(
+      <MemoryRouter>
+        <SessionProvider>
+          <Grab />
+        </SessionProvider>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(ctx).toBeDefined());
+    return { selectProfile: () => ctx.selectProfile('p1') };
+  })();
+  await selectProfile();
+  expect(document.documentElement.lang).toBe('ar');
+});
+
+test('/waiting : le sélecteur enregistre la langue sur le profil actif (set_locale)', async () => {
+  localStorage.setItem('kw.profile', 'p1');
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  setupRpc({ profiles: [mkProfile({ status: 'pending' })] });
+  const base = mocks.rpc.getMockImplementation()!;
+  mocks.rpc.mockImplementation(async (name: string, args: object) => (name === 'set_locale' ? null : base(name, args)));
+  renderApp('/waiting');
+  fireEvent.change(await screen.findByLabelText('Langue'), { target: { value: 'ar' } });
+  await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('set_locale', { p_locale: 'ar' }));
+  expect(localStorage.getItem('kw.lang')).toBe('ar');
+});

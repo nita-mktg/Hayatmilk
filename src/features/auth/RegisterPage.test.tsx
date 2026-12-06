@@ -63,6 +63,7 @@ test('inscription valide : appelle register_profile avec les bons arguments', as
   await waitFor(() =>
     expect(mocks.rpc).toHaveBeenCalledWith('register_profile', {
       p_names: [{ script: 'latin', given_name: 'Aminata', family_name: 'Ag Mohamed' }],
+      p_locale: 'fr',
       p_sex: 'F',
       p_birth_year: 1990,
       p_registration: {
