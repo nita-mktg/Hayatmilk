@@ -7,7 +7,9 @@ export type RelationCode =
   | 'half_brother_paternal' | 'half_brother_maternal' | 'half_sister_paternal' | 'half_sister_maternal'
   | 'husband' | 'wife'
   | 'uncle_paternal' | 'uncle_maternal' | 'aunt_paternal' | 'aunt_maternal'
-  | 'nephew' | 'niece' | 'cousin_paternal' | 'cousin_maternal';
+  | 'nephew' | 'niece' | 'cousin_paternal' | 'cousin_maternal'
+  | 'grandfather_paternal' | 'grandmother_paternal' | 'grandfather_maternal' | 'grandmother_maternal'
+  | 'grandson' | 'granddaughter';
 
 export type StepKind = 'father' | 'mother' | 'parent' | 'child' | 'spouse';
 
@@ -70,6 +72,13 @@ const TEMPLATES: Record<RelationCode, Template> = {
   niece: { paths: [['father', 'via'], ['mother', 'via']], last: 'child' },
   cousin_paternal: { paths: parentLine('father').map((p) => [...p, 'via']), last: 'child' },
   cousin_maternal: { paths: parentLine('mother').map((p) => [...p, 'via']), last: 'child' },
+  grandfather_paternal: { paths: [['father']], last: 'father' },
+  grandmother_paternal: { paths: [['father']], last: 'mother' },
+  grandfather_maternal: { paths: [['mother']], last: 'father' },
+  grandmother_maternal: { paths: [['mother']], last: 'mother' },
+  // l'intermédiaire est l'enfant du déclarant, parent de la cible
+  grandson: { paths: [['via']], last: 'child' },
+  granddaughter: { paths: [['via']], last: 'child' },
 };
 
 export function relationToPaths(code: RelationCode, opts: RelationOptions): Path[] {
@@ -94,5 +103,5 @@ export const RELATION_CODES = Object.keys(TEMPLATES) as RelationCode[];
 /** Sexe imposé à la cible (comme kw_relation_spec côté serveur) ; null si libre (cousin). */
 export function relationTargetSex(code: RelationCode): 'M' | 'F' | null {
   if (code.startsWith('cousin')) return null;
-  return /^(father|son|brother|half_brother|husband|uncle|nephew)/.test(code) ? 'M' : 'F';
+  return /^(father|son|brother|half_brother|husband|uncle|nephew|grandfather|grandson)/.test(code) ? 'M' : 'F';
 }

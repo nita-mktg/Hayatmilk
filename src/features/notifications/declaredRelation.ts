@@ -42,5 +42,14 @@ export function declaredRelation(code: RelationCode): Relation {
       return blood(2, 2, { b_parent_sex: 'M' });
     case 'cousin_maternal':
       return blood(2, 2, { b_parent_sex: 'F' });
+    // la cible est le grand-parent : le déclarant est son petit-enfant
+    case 'grandfather_paternal':
+    case 'grandmother_paternal':
+    case 'grandfather_maternal':
+    case 'grandmother_maternal':
+      return blood(0, 2);
+    case 'grandson':
+    case 'granddaughter':
+      return blood(2, 0);
   }
 }

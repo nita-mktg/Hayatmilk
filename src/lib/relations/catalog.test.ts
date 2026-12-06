@@ -95,9 +95,26 @@ describe('relationNeedsVia', () => {
   });
 });
 
+describe('grands-parents et petits-enfants', () => {
+  test('grand-père / grand-mère paternels et maternels : parent puis parent', () => {
+    expect(relationToPaths('grandfather_paternal', { targetId: 'T' })).toEqual([[up('father'), to('father')]]);
+    expect(relationToPaths('grandmother_paternal', { targetId: 'T' })).toEqual([[up('father'), to('mother')]]);
+    expect(relationToPaths('grandfather_maternal', { targetId: 'T' })).toEqual([[up('mother'), to('father')]]);
+    expect(relationToPaths('grandmother_maternal', { targetId: 'T' })).toEqual([[up('mother'), to('mother')]]);
+  });
+
+  test('petit-fils / petite-fille : enfant (intermédiaire facultatif) puis enfant', () => {
+    expect(relationToPaths('grandson', { targetId: 'T' })).toEqual([[child(), to('child')]]);
+    expect(relationToPaths('granddaughter', { targetId: 'T', via: 'C' })).toEqual([[child('C'), to('child')]]);
+    expect(relationNeedsVia('grandson')).toBe('optional');
+    expect(relationNeedsVia('grandfather_paternal')).toBe('none');
+  });
+});
+
 describe('relationTargetSex', () => {
   test('suit le gabarit serveur', () => {
-    const m = ['father', 'son', 'brother', 'half_brother_paternal', 'half_brother_maternal', 'husband', 'uncle_paternal', 'uncle_maternal', 'nephew'];
+    const m = ['father', 'son', 'brother', 'half_brother_paternal', 'half_brother_maternal', 'husband', 'uncle_paternal', 'uncle_maternal', 'nephew',
+      'grandfather_paternal', 'grandfather_maternal', 'grandson'];
     for (const c of RELATION_CODES) {
       expect(relationTargetSex(c), c).toBe(c.startsWith('cousin') ? null : m.includes(c) ? 'M' : 'F');
     }

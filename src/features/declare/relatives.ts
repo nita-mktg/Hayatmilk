@@ -28,11 +28,12 @@ export const parentOfSex = (w: TreeWindow, id: string, sex: 'M' | 'F') =>
 
 /**
  * Intermédiaires possibles (étape 'via' du catalogue) : frères et sœurs pour un neveu ou une nièce,
- * frères et sœurs du père (ou de la mère) pour un cousin paternel (ou maternel). Fenêtre : 2 générations
- * au-dessus de `me`.
+ * frères et sœurs du père (ou de la mère) pour un cousin paternel (ou maternel), enfants pour un
+ * petit-enfant. Fenêtre : 2 générations au-dessus de `me` (et 1 en dessous pour un petit-enfant).
  */
 export function viaCandidates(code: RelationCode, w: TreeWindow, me: string): PersonCard[] {
   if (code === 'nephew' || code === 'niece') return cards(w, siblingsOf(w, me));
+  if (code === 'grandson' || code === 'granddaughter') return cards(w, childrenOf(w, me));
   if (code === 'cousin_paternal' || code === 'cousin_maternal') {
     const parent = parentOfSex(w, me, code === 'cousin_paternal' ? 'M' : 'F');
     return parent ? cards(w, siblingsOf(w, parent.id)) : [];

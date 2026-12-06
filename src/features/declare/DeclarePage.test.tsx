@@ -214,3 +214,75 @@ test('fiche à compléter non modifiable : pas de bouton Compléter', async () =
   expect(await screen.findByRole('button', { name: "C'est un membre existant" })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Compléter cette fiche' })).not.toBeInTheDocument();
 });
+
+test('grand-père paternel au catalogue : chemins parent puis parent', async () => {
+  setup({ search_persons: () => [MOUSSA], submit_declaration: () => 'd1' });
+  renderDeclare();
+  fireEvent.click(screen.getByRole('button', { name: 'Grand-père paternel' }));
+  await pickMoussa();
+  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer' }));
+  await waitFor(() =>
+    expect(mocks.rpc).toHaveBeenCalledWith('submit_declaration', {
+      p_declarer: 'x1',
+      p_target: 'm1',
+      p_relation_code: 'grandfather_paternal',
+      p_paths: relationToPaths('grandfather_paternal', { targetId: 'm1' }),
+    }),
+  );
+});
+
+test('petit-fils : l’intermédiaire est choisi parmi mes enfants', async () => {
+  const son = card('c1', 'Alhassane');
+  setup({
+    get_tree_window: (args) => {
+      expect(args).toEqual({ p_center: 'x1', p_up: 2, p_down: 1 });
+      return {
+        persons: [ME, son],
+        links: [{ id: 'l1', kind: 'parent_of', from_person: 'x1', to_person: 'c1', status: 'confirmed' }],
+      };
+    },
+    search_persons: () => [MOUSSA],
+    submit_declaration: () => 'd1',
+  });
+  renderDeclare();
+  fireEvent.click(screen.getByRole('button', { name: 'Petit-fils' }));
+  expect(await screen.findByText('Choisissez votre enfant dont c’est l’enfant.')).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: 'Alhassane' }));
+  await pickMoussa();
+  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer' }));
+  await waitFor(() =>
+    expect(mocks.rpc).toHaveBeenCalledWith('submit_declaration', {
+      p_declarer: 'x1',
+      p_target: 'm1',
+      p_relation_code: 'grandson',
+      p_paths: relationToPaths('grandson', { targetId: 'm1', via: 'c1' }),
+    }),
+  );
+});
+
+test('« Déclarer pour » : une fiche dont je suis le gardien devient le déclarant', async () => {
+  const ward = card('w1', 'Fati', { sex: 'F' });
+  setup({ my_wards: () => [ward], search_persons: () => [MOUSSA], submit_declaration: () => 'd1' });
+  renderDeclare();
+  fireEvent.click(await screen.findByRole('radio', { name: 'Fati' }));
+  expect(screen.getByRole('radio', { name: 'Moi-même' })).not.toBeChecked();
+  expect(screen.getByText(/Cette personne est, pour/)).toHaveTextContent('Cette personne est, pour Fati :');
+  fireEvent.click(screen.getByRole('button', { name: 'Frère' }));
+  await pickMoussa();
+  fireEvent.click(await screen.findByRole('button', { name: 'Envoyer' }));
+  await waitFor(() =>
+    expect(mocks.rpc).toHaveBeenCalledWith('submit_declaration', {
+      p_declarer: 'w1',
+      p_target: 'm1',
+      p_relation_code: 'brother',
+      p_paths: relationToPaths('brother', { targetId: 'm1' }),
+    }),
+  );
+});
+
+test('sans fiche gardée : pas de choix « Déclarer pour »', async () => {
+  setup({ my_wards: () => [] });
+  renderDeclare();
+  await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('my_wards'));
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+});

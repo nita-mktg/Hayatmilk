@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import Name from '../../components/Name';
 import type { MiniCard } from './RequestCard';
@@ -18,7 +19,9 @@ export default function NotificationItem({ item, unread }: { item: AppNotificati
   const { t } = useTranslation();
   const d = item.declaration;
   const label = d ? t(`relation.${d.relation_code}`, { defaultValue: d.relation_code }) : '';
-  const components = d ? { declarer: <Name person={d.declarer} />, target: <Name person={d.target} /> } : {};
+  const components: Record<string, ReactElement> = d
+    ? { declarer: <Name person={d.declarer} />, target: <Name person={d.target} /> }
+    : {};
 
   let body;
   switch (item.kind) {
