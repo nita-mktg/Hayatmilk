@@ -111,6 +111,12 @@ Servir le dossier `dist/` sur n'importe quel hébergeur statique (Netlify, Verce
 en HTTPS (obligatoire pour le service worker et les push), avec une redirection de toutes les routes vers
 `/index.html` (application monopage). Définir les variables `VITE_*` au moment du build.
 
+### Version de test sur GitHub Pages
+
+`scripts/deploy-pages.sh` construit l'application pour https://nita-mktg.github.io/Hayatmilk/ (chemin
+`/Hayatmilk/`, variables publiques lues dans `netlify.toml`) et la publie sur la branche `gh-pages`
+(*Settings → Pages → Deploy from a branch → gh-pages, / (root)*).
+
 ## Tests
 
 ```bash
