@@ -2,6 +2,11 @@
 -- L'index trigramme sur person_names.name_normalized existe depuis 20261205000001
 -- (person_names_trgm_idx, extensions.gin_trgm_ops) : il sert aux opérateurs % et <% ci-dessous.
 
+-- Charge la bibliothèque pg_trgm dans cette session : sur Supabase, le rôle postgres n'est pas
+-- superutilisateur et ne peut pas poser les réglages pg_trgm.* (clauses SET ci-dessous) tant qu'ils
+-- ne sont que des paramètres fictifs, avant chargement de l'extension.
+select extensions.similarity('', '');
+
 -- ---------------------------------------------------------------- recherche
 
 -- Fiches (person_card, champs masqués selon le lecteur) dont un nom, toutes écritures confondues,
