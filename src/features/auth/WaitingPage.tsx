@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import LanguageSelect from '../../components/LanguageSelect';
 import { useSession } from './useSession';
 
 export default function WaitingPage() {
@@ -7,6 +8,7 @@ export default function WaitingPage() {
   return (
     <main>
       <h1>{t('page.waiting')}</h1>
+      <LanguageSelect />
       <p>{status === 'suspended' ? t('waiting.suspended') : t('waiting.body')}</p>
       <button type="button" onClick={changeProfile}>
         {t('waiting.change')}

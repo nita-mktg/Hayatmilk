@@ -46,11 +46,24 @@ export async function subscribeToPush(): Promise<void> {
   await rpc('save_push_subscription', { p_sub: sub.toJSON() });
 }
 
-/** Désabonne ce navigateur (silencieux s'il n'était pas abonné). */
+/** Désabonne ce navigateur côté serveur et côté navigateur (silencieux s'il n'était pas abonné). */
 export async function unsubscribeFromPush(): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
-  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
-  await rpc('delete_push_subscription', { p_endpoint: sub.endpoint });
-  await sub.unsubscribe();
+  try {
+    await rpc('delete_push_subscription', { p_endpoint: sub.endpoint });
+  } finally {
+    await sub.unsubscribe();
+  }
+}
+
+/** Idem, sans jamais échouer ni bloquer : à appeler avant une déconnexion ou un changement de profil. */
+export async function quietUnsubscribeFromPush(): Promise<void> {
+  try {
+    await unsubscribeFromPush();
+  } catch {
+    /* hors ligne ou aucun profil actif : rien à retirer */
+  }
 }

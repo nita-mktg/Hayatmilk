@@ -24,7 +24,7 @@
   "settings.language": "Langue",
   "lang.fr": "Français",
   "lang.ar": "العربية",
-  "lang.tmh": "ⵜⴰⵎⴰⵌⴰⵇ",
+  "lang.tmh": "ⵜⴰⵎⴰⵌⴰⵖⵜ",
   "errors.generic": "Une erreur est survenue.",
   "errors.KW_FORBIDDEN": "Vous n'avez pas le droit d'effectuer cette action.",
   "errors.KW_INVALID": "Les informations saisies sont invalides.",
@@ -335,5 +335,6 @@
   "settings.delete.explain": "Vos données privées, vos réglages et vos notifications seront supprimés. Votre fiche reste dans l’arbre familial, sans données privées ni photo, pour ne pas casser les liens de parenté.",
   "settings.delete.continue": "Je comprends, continuer",
   "settings.delete.confirm_title": "Supprimer définitivement ce profil ? Cette action est irréversible.",
-  "settings.delete.confirm": "Oui, supprimer ce profil"
+  "settings.delete.confirm": "Oui, supprimer ce profil",
+  "errors.KW_PIN_LOCKED": "Trop d’essais : ce profil est verrouillé pendant 15 minutes."
 }

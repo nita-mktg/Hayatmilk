@@ -43,7 +43,7 @@ describe('fondations', () => {
     const p = await register(u, 'Attente');
     const [r] = await db
       .as(u)
-      .query<{ pid: string | null }>('select switch_profile($1, null) is null as ok, current_person_id() as pid', [p]);
+      .query<{ pid: string | null }>('select switch_profile($1, null) = \'ok\' as ok, current_person_id() as pid', [p]);
     expect(r.pid).toBeNull();
     const [acc] = await db.query<{ active_profile_id: string }>('select active_profile_id from accounts where user_id = $1', [u]);
     expect(acc.active_profile_id).toBe(p);
@@ -69,9 +69,11 @@ describe('fondations', () => {
   test('mauvais PIN refusé, bon PIN accepté', async () => {
     const u = await db.createUser('+22791000005');
     const p = await register(u, 'Secret', '1234');
-    await expect(db.as(u).query('select switch_profile($1, $2)', [p, '0000'])).rejects.toThrow(/KW_BAD_PIN/);
-    await expect(db.as(u).query('select switch_profile($1, null)', [p])).rejects.toThrow(/KW_BAD_PIN/);
-    await db.as(u).query('select switch_profile($1, $2)', [p, '1234']);
+    const sw = async (pin: string | null) =>
+      (await db.as(u).query<{ r: string }>('select switch_profile($1, $2) as r', [p, pin]))[0].r;
+    expect(await sw('0000')).toBe('bad_pin');
+    expect(await sw(null)).toBe('bad_pin');
+    expect(await sw('1234')).toBe('ok');
     const [row] = await db.as(u).query<{ has_pin: boolean }>('select has_pin from my_profiles()');
     expect(row.has_pin).toBe(true);
   });
@@ -179,7 +181,8 @@ describe('fondations', () => {
     const p1 = await register(u, 'Premier');
     const p2 = await register(u, 'Second', '1234');
     await db.as(u).query('select switch_profile($1, null)', [p1]);
-    await expect(db.as(u).query('select switch_profile($1, $2)', [p2, '9999'])).rejects.toThrow(/KW_BAD_PIN/);
+    const [{ r }] = await db.as(u).query<{ r: string }>('select switch_profile($1, $2) as r', [p2, '9999']);
+    expect(r).toBe('bad_pin');
     const [acc] = await db.query<{ active_profile_id: string }>('select active_profile_id from accounts where user_id = $1', [u]);
     expect(acc.active_profile_id).toBe(p1);
   });

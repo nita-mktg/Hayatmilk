@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import LanguageSelect from '../../components/LanguageSelect';
 import { KwError, rpc } from '../../lib/supabase';
 import { clearInvitation, readInvitation } from '../join/invitation';
 import { errorMessage } from './errorMessage';
@@ -87,6 +88,7 @@ export default function RegisterPage() {
   return (
     <main>
       <h1>{t('page.register')}</h1>
+      <LanguageSelect />
       <form onSubmit={(e) => void submit(e)} noValidate>
         <fieldset>
           <legend>{t('register.names')}</legend>

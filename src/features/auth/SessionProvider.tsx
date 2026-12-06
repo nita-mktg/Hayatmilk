@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { clearRpcCache, rpc, setCacheScope, supabase } from '../../lib/supabase';
+import { setLanguage } from '../../i18n';
+import { quietUnsubscribeFromPush } from '../../lib/push/subscribe';
+import { assertPinOk } from './pinResult';
 import { SessionContext, type MyProfile, type SessionStatus, type SessionValue } from './useSession';
 
 const STORED_PROFILE = 'kw.profile';
@@ -11,12 +14,16 @@ const INITIAL: State = { loading: true, loadError: false, signedIn: false, profi
 export default function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(INITIAL);
   const alive = useRef(true);
+  const activeRef = useRef<string | null>(null);
+  activeRef.current = state.activeId;
 
   /** Rend un profil actif : portée du cache RPC et droits admin (R16). */
   const activate = useCallback(async (profiles: MyProfile[], profileId: string): Promise<State> => {
     clearRpcCache();
     localStorage.setItem(STORED_PROFILE, profileId);
-    const approved = profiles.find((p) => p.profile_id === profileId)?.status === 'approved';
+    const active = profiles.find((p) => p.profile_id === profileId);
+    if (active?.locale) setLanguage(active.locale);
+    const approved = active?.status === 'approved';
     setCacheScope(approved ? profileId : null);
     let isAdmin = false;
     if (approved) {
@@ -54,7 +61,7 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     let next: State = { loading: false, loadError: false, signedIn: true, profiles, activeId: null, isAdmin: false };
     if (candidate && !candidate.has_pin) {
       try {
-        await rpc('switch_profile', { p_profile_id: candidate.profile_id, p_pin: null });
+        assertPinOk(await rpc('switch_profile', { p_profile_id: candidate.profile_id, p_pin: null }));
         next = await activate(profiles, candidate.profile_id);
       } catch {
         deactivate();
@@ -82,7 +89,10 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
 
   const selectProfile = useCallback(
     async (profileId: string, pin?: string | null) => {
-      await rpc('switch_profile', { p_profile_id: profileId, p_pin: pin ?? null });
+      // Téléphone partagé : l'abonnement push du profil quitté ne doit pas suivre le suivant.
+      if (activeRef.current && activeRef.current !== profileId) await quietUnsubscribeFromPush();
+      const res = await rpc('switch_profile', { p_profile_id: profileId, p_pin: pin ?? null });
+      assertPinOk(res);
       const profiles = await rpc<MyProfile[]>('my_profiles');
       const next = await activate(profiles, profileId);
       if (alive.current) setState(next);
@@ -91,12 +101,14 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const changeProfile = useCallback(() => {
+    void quietUnsubscribeFromPush();
     localStorage.removeItem(STORED_PROFILE);
     deactivate();
     setState((s) => ({ ...s, activeId: null, isAdmin: false }));
   }, [deactivate]);
 
   const signOut = useCallback(async () => {
+    await quietUnsubscribeFromPush();
     await supabase.auth.signOut();
     localStorage.removeItem(STORED_PROFILE);
     deactivate();

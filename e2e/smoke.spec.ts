@@ -11,14 +11,12 @@ test('la page de connexion s’affiche en français, en arabe (rtl) puis en tama
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connexion');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 
-  await page.evaluate(() => localStorage.setItem('kw.lang', 'ar'));
-  await page.reload();
+  await page.getByLabel('Langue').selectOption('ar');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('تسجيل الدخول');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
 
-  await page.evaluate(() => localStorage.setItem('kw.lang', 'tmh'));
-  await page.reload();
+  await page.locator('select').first().selectOption('tmh');
   await expect(page.locator('html')).toHaveAttribute('lang', 'tmh');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
   const family = await page.evaluate(() => getComputedStyle(document.body).fontFamily);

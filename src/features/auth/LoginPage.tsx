@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import LanguageSelect from '../../components/LanguageSelect';
 import { supabase } from '../../lib/supabase';
 import OtpForm from './OtpForm';
 import { errorMessage } from './errorMessage';
@@ -49,6 +50,7 @@ export default function LoginPage() {
   return (
     <main>
       <h1>{t('page.login')}</h1>
+      <LanguageSelect />
       <form onSubmit={(e) => void send(e)} noValidate>
         <label>
           {t('auth.country.label')}

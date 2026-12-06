@@ -25,7 +25,7 @@ Application web (fichier `.env.local`, ou variables du service d'hébergement au
 | `VITE_VAPID_PUBLIC_KEY` | clé publique VAPID (notifications push) |
 
 Fonction Edge `send-push` (secrets Supabase, voir plus bas) : `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
-`VAPID_SUBJECT` (par exemple `mailto:contact@exemple.org`). `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`
+`VAPID_SUBJECT` (par exemple `mailto:contact@exemple.org`), `WEBHOOK_SECRET` (secret partagé avec le webhook, voir plus bas). `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`
 sont fournis par la plateforme.
 
 ## Base de données : `supabase db push`
@@ -54,15 +54,20 @@ pour les notifications : seules les notifications push sont utilisées.
 2. Mettre la clé publique dans `VITE_VAPID_PUBLIC_KEY` (build de l'appli) et enregistrer les secrets :
 
    ```bash
-   supabase secrets set VAPID_PUBLIC_KEY=<publique> VAPID_PRIVATE_KEY=<privée> VAPID_SUBJECT=mailto:contact@exemple.org
+   supabase secrets set VAPID_PUBLIC_KEY=<publique> VAPID_PRIVATE_KEY=<privée> VAPID_SUBJECT=mailto:contact@exemple.org WEBHOOK_SECRET=<longue-chaîne-aléatoire>
    ```
 3. Déployer la fonction : `supabase functions deploy send-push --no-verify-jwt`.
 4. Créer un *Database Webhook* (tableau de bord → Database → Webhooks) sur la table `public.notifications`,
-   événements **Insert** et **Update**, type *Supabase Edge Functions*, fonction `send-push`.
+   événement **Insert** uniquement, type *Supabase Edge Functions*, fonction `send-push`, avec l'en-tête HTTP
+   `x-kelewey-webhook-secret: <même valeur que WEBHOOK_SECRET>`. Sans cet en-tête (ou avec une autre valeur),
+   la fonction répond 401 : elle est déployée sans vérification JWT et ne doit jamais être appelable
+   sans le secret.
 
-La fonction applique la règle « au plus une push par destinataire toutes les 6 heures » (`shouldPush`, dans
-`supabase/functions/_shared/throttle.ts`, réutilisée et testée côté application), envoie un message court
-dans la langue du profil et renseigne `notifications.pushed_at`. Sur iPhone, les push ne fonctionnent qu'une
+La fonction relit la notification en base (elle ne se fie pas au corps de la requête), puis applique la règle
+« au plus une push par destinataire toutes les 6 heures » de façon atomique avec la fonction SQL
+`kw_claim_push_slot` (réservée à la clé service, elle renseigne `notifications.pushed_at` avant l'envoi ; la
+même règle est écrite en TypeScript dans `supabase/functions/_shared/throttle.ts`, `shouldPush`, testée), et
+envoie un message court dans la langue du profil. Sur iPhone, les push ne fonctionnent qu'une
 fois l'application ajoutée à l'écran d'accueil : les réglages affichent alors le guide d'installation.
 
 ## Créer le premier administrateur

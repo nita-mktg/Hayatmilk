@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LANGS, setLanguage, type Lang } from '../../i18n';
+import LanguageSelect from '../../components/LanguageSelect';
+import type { Lang } from '../../i18n';
 import { rpc } from '../../lib/supabase';
 import { errorMessage } from '../auth/errorMessage';
 import { useSession } from '../auth/useSession';
@@ -16,7 +17,7 @@ interface Settings {
 }
 
 export default function SettingsPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { profile } = useSession();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +36,6 @@ export default function SettingsPage() {
   }, [personId, t]);
 
   async function changeLanguage(lang: Lang) {
-    setLanguage(lang);
     try {
       await rpc('set_locale', { p_locale: lang });
     } catch (e) {
@@ -47,16 +47,7 @@ export default function SettingsPage() {
   return (
     <main>
       <h1>{t('page.settings')}</h1>
-      <label>
-        {t('settings.language')}
-        <select value={i18n.language} onChange={(e) => void changeLanguage(e.target.value as Lang)}>
-          {LANGS.map((l) => (
-            <option key={l} value={l}>
-              {t(`lang.${l}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <LanguageSelect onChange={(l) => void changeLanguage(l)} />
       {error && <p role="alert">{error}</p>}
       <PinForm profileId={profile.profile_id} hasPin={profile.has_pin} />
       {settings ? (

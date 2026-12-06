@@ -6,6 +6,7 @@ export type MyProfile = {
   display_name: string | null;
   status: 'pending' | 'approved' | 'suspended';
   has_pin: boolean;
+  locale?: 'fr' | 'ar' | 'tmh';
 };
 
 export type SessionStatus = 'signed_out' | 'choose_profile' | 'pending' | 'ready' | 'suspended';

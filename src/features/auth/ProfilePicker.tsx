@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import LanguageSelect from '../../components/LanguageSelect';
 import { errorMessage } from './errorMessage';
 import { useSession, type MyProfile } from './useSession';
 
@@ -52,6 +53,7 @@ export default function ProfilePicker() {
   return (
     <main>
       <h1>{t('page.profiles')}</h1>
+      <LanguageSelect />
       <p>{t('profiles.intro')}</p>
       <ul>
         {profiles.map((p) => (

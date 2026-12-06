@@ -84,28 +84,128 @@ begin
 end
 $$;
 
--- Définit, change ou retire (p_new_pin null ou vide) le PIN d'un profil du compte appelant.
-create function public.set_pin(p_profile uuid, p_current_pin text, p_new_pin text)
-returns void
+-- Contrôle de PIN avec compteur d'échecs : 5 échecs consécutifs verrouillent le profil 15 minutes.
+-- Retourne 'ok' (pas de PIN, ou PIN correct : compteur remis à zéro), 'bad_pin' ou 'locked'.
+-- Les compteurs ne survivraient pas à une exception : les RPC retournent ce code au lieu de lever.
+alter table public.profiles
+  add column pin_failed_attempts int not null default 0,
+  add column pin_locked_until timestamptz;
+
+create function public.kw_check_pin(p_profile uuid, p_pin text)
+returns text
+language plpgsql volatile security definer set search_path = public, extensions
+as $$
+declare
+  v_hash text;
+  v_attempts int;
+  v_locked timestamptz;
+begin
+  select pin_hash, pin_failed_attempts, pin_locked_until into v_hash, v_attempts, v_locked
+    from profiles where id = p_profile for update;
+  if v_hash is null then return 'ok'; end if;
+  if v_locked is not null and v_locked > now() then return 'locked'; end if;
+  if p_pin is not null and crypt(p_pin, v_hash) = v_hash then
+    if v_attempts <> 0 or v_locked is not null then
+      update profiles set pin_failed_attempts = 0, pin_locked_until = null where id = p_profile;
+    end if;
+    return 'ok';
+  end if;
+  v_attempts := v_attempts + 1;
+  if v_attempts >= 5 then
+    update profiles set pin_failed_attempts = 0, pin_locked_until = now() + interval '15 minutes' where id = p_profile;
+    return 'locked';
+  end if;
+  update profiles set pin_failed_attempts = v_attempts, pin_locked_until = null where id = p_profile;
+  return 'bad_pin';
+end
+$$;
+
+-- switch_profile : même corps qu'en 20261205000001, mais le PIN est contrôlé par kw_check_pin et le
+-- résultat est retourné ('ok' | 'bad_pin' | 'locked') ; seuls les accès interdits lèvent encore.
+drop function public.switch_profile(uuid, text);
+create function public.switch_profile(p_profile_id uuid, p_pin text default null) returns text
 language plpgsql security definer set search_path = public, extensions
 as $$
 declare
   v_user uuid := auth.uid();
-  v_hash text;
   v_owner uuid;
+  v_result text;
 begin
   if v_user is null then raise exception 'KW_FORBIDDEN'; end if;
-  select user_id, pin_hash into v_owner, v_hash from profiles where id = p_profile;
+  select user_id into v_owner from public.profiles where id = p_profile_id;
   if v_owner is distinct from v_user then raise exception 'KW_FORBIDDEN'; end if;
-  if v_hash is not null and (p_current_pin is null or crypt(p_current_pin, v_hash) <> v_hash) then
-    raise exception 'KW_BAD_PIN';
+  v_result := kw_check_pin(p_profile_id, p_pin);
+  if v_result <> 'ok' then return v_result; end if;
+  insert into public.accounts (user_id, active_profile_id) values (v_user, p_profile_id)
+  on conflict (user_id) do update set active_profile_id = excluded.active_profile_id;
+  return 'ok';
+end
+$$;
+
+-- Définit, change ou retire (p_new_pin null ou vide) le PIN d'un profil du compte appelant.
+-- Retourne 'ok', 'bad_pin' (PIN actuel faux) ou 'locked' ; un PIN neuf invalide lève KW_INVALID.
+create function public.set_pin(p_profile uuid, p_current_pin text, p_new_pin text)
+returns text
+language plpgsql security definer set search_path = public, extensions
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_owner uuid;
+  v_result text;
+begin
+  if v_user is null then raise exception 'KW_FORBIDDEN'; end if;
+  select user_id into v_owner from profiles where id = p_profile;
+  if v_owner is distinct from v_user then raise exception 'KW_FORBIDDEN'; end if;
+  if p_new_pin is not null and p_new_pin <> '' and p_new_pin !~ '^[0-9]{4,8}$' then
+    raise exception 'KW_INVALID';
   end if;
+  v_result := kw_check_pin(p_profile, p_current_pin);
+  if v_result <> 'ok' then return v_result; end if;
   if p_new_pin is null or p_new_pin = '' then
-    update profiles set pin_hash = null where id = p_profile;
+    update profiles set pin_hash = null, pin_failed_attempts = 0, pin_locked_until = null where id = p_profile;
   else
-    if p_new_pin !~ '^[0-9]{4,8}$' then raise exception 'KW_INVALID'; end if;
     update profiles set pin_hash = crypt(p_new_pin, gen_salt('bf')) where id = p_profile;
   end if;
+  return 'ok';
+end
+$$;
+
+-- my_profiles : comme en 20261205000001, avec la langue du profil en plus.
+drop function public.my_profiles();
+create function public.my_profiles()
+returns table (profile_id uuid, person_id uuid, display_name text, status text, has_pin boolean, locale text)
+language sql stable security definer set search_path = public
+as $$
+  select p.id, p.person_id,
+    (select btrim(n.given_name || ' ' || coalesce(n.family_name, ''))
+       from public.person_names n
+      where n.person_id = p.person_id
+      order by case n.script when 'latin' then 1 when 'arabic' then 2 else 3 end, n.id
+      limit 1),
+    p.status, p.pin_hash is not null, p.locale
+  from public.profiles p
+  where p.user_id = auth.uid()
+  order by p.id
+$$;
+
+-- Réserve d'une push : au plus une par destinataire toutes les 6 heures (même règle que shouldPush,
+-- supabase/functions/_shared/throttle.ts). Atomique : verrou par destinataire, puis marquage conditionnel.
+-- Réservé à la clé service (fonction Edge send-push) ; true seulement si la place a été prise.
+create function public.kw_claim_push_slot(p_notification uuid)
+returns boolean
+language plpgsql volatile security definer set search_path = public
+as $$
+declare
+  v_recipient uuid;
+begin
+  select recipient_person into v_recipient from notifications where id = p_notification;
+  if not found then return false; end if;
+  perform pg_advisory_xact_lock(hashtextextended('kw_push:' || v_recipient::text, 0));
+  update notifications set pushed_at = now()
+   where id = p_notification and pushed_at is null
+     and not exists (select 1 from notifications n
+                      where n.recipient_person = v_recipient and n.pushed_at > now() - interval '6 hours');
+  return found;
 end
 $$;
 
@@ -127,12 +227,26 @@ revoke execute on function
   public.delete_push_subscription(text),
   public.my_settings(uuid),
   public.set_pin(uuid, text, text),
-  public.set_locale(text)
+  public.set_locale(text),
+  public.switch_profile(uuid, text),
+  public.my_profiles(),
+  public.kw_check_pin(uuid, text),
+  public.kw_claim_push_slot(uuid)
 from public, anon, authenticated;
 grant execute on function
   public.save_push_subscription(jsonb),
   public.delete_push_subscription(text),
   public.my_settings(uuid),
   public.set_pin(uuid, text, text),
-  public.set_locale(text)
+  public.set_locale(text),
+  public.switch_profile(uuid, text),
+  public.my_profiles()
 to authenticated;
+
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.kw_claim_push_slot(uuid) to service_role;
+  end if;
+end
+$$;

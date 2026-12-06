@@ -3,13 +3,16 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { useEffect } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import '@testing-library/jest-dom/vitest';
-import '../../i18n';
+import { setLanguage } from '../../i18n';
+import { quietUnsubscribeFromPush } from '../../lib/push/subscribe';
 import { KwError } from '../../lib/supabase';
 import { AppRoutes } from '../../App';
 import SessionProvider from './SessionProvider';
 import SessionGate from './SessionGate';
+import { useSession } from './useSession';
 import { mkProfile, mocks, setupRpc } from './testUtils';
 
+vi.mock('../../lib/push/subscribe', () => ({ quietUnsubscribeFromPush: vi.fn(async () => {}) }));
 vi.mock('../../lib/supabase', async () => (await import('./testUtils')).supabaseMockFactory());
 
 function Where() {
@@ -32,6 +35,8 @@ const where = () => screen.getByTestId('where').textContent;
 
 beforeEach(() => {
   localStorage.clear();
+  setLanguage('fr');
+  vi.mocked(quietUnsubscribeFromPush).mockClear();
   Object.values(mocks).forEach((m) => m.mockReset());
   mocks.getSession.mockResolvedValue({ data: { session: null } });
   mocks.signInWithOtp.mockResolvedValue({ error: null });
@@ -191,4 +196,78 @@ test('my_profiles en échec : message et réessai, jamais /register', async () =
   setupRpc({ profiles: [] });
   fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
   await waitFor(() => expect(where()).toBe('/register'));
+});
+
+test('/login : le sélecteur de langue passe l’interface en arabe (rtl)', async () => {
+  renderApp('/login');
+  fireEvent.change(await screen.findByLabelText('Langue'), { target: { value: 'ar' } });
+  expect(document.documentElement.dir).toBe('rtl');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('تسجيل الدخول');
+  const labels = screen.getAllByRole('option').map((o) => o.textContent);
+  expect(labels).toEqual(expect.arrayContaining(['Français', 'العربية', 'ⵜⴰⵎⴰⵌⴰⵖⵜ']));
+});
+
+test('choisir un profil dont la langue est « ar » applique cette langue', async () => {
+  setupRpc({ profiles: [mkProfile({ has_pin: true, locale: 'ar' } as never), mkProfile({ profile_id: 'p2' })] });
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  renderApp('/profiles');
+  await screen.findByLabelText('Code PIN');
+  fireEvent.change(screen.getByLabelText('Code PIN'), { target: { value: '1234' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Ouvrir' })[0]);
+  await waitFor(() => expect(document.documentElement.lang).toBe('ar'));
+  expect(document.documentElement.dir).toBe('rtl');
+});
+
+test('un PIN verrouillé (code locked) affiche le message de verrouillage', async () => {
+  setupRpc({ profiles: [mkProfile({ has_pin: true })] });
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  mocks.rpc.mockImplementation(async (name: string) => {
+    if (name === 'my_profiles') return [mkProfile({ has_pin: true })];
+    if (name === 'switch_profile') return 'locked';
+    return false;
+  });
+  renderApp('/profiles');
+  fireEvent.change(await screen.findByLabelText('Code PIN'), { target: { value: '1234' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('verrouillé pendant 15 minutes');
+});
+
+test('déconnexion et changement de profil retirent l’abonnement push', async () => {
+  localStorage.setItem('kw.profile', 'p1');
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  setupRpc({ profiles: [mkProfile({ status: 'pending' }), mkProfile({ profile_id: 'p2' })] });
+  renderApp('/waiting');
+  fireEvent.click(await screen.findByRole('button', { name: 'Changer de profil' }));
+  await waitFor(() => expect(where()).toBe('/profiles'));
+  expect(quietUnsubscribeFromPush).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
+  await waitFor(() => expect(where()).toBe('/login'));
+  expect(quietUnsubscribeFromPush).toHaveBeenCalledTimes(2);
+});
+
+test('sélection d’un autre profil actif : abonnement push retiré avant le changement', async () => {
+  localStorage.setItem('kw.profile', 'p1');
+  mocks.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
+  setupRpc({ profiles: [mkProfile(), mkProfile({ profile_id: 'p2', display_name: 'Ibrahim' })] });
+  const order: string[] = [];
+  vi.mocked(quietUnsubscribeFromPush).mockImplementation(async () => void order.push('unsub'));
+  const base = mocks.rpc.getMockImplementation()!;
+  mocks.rpc.mockImplementation(async (name: string, args: object) => {
+    if (name === 'switch_profile') order.push('switch');
+    return base(name, args);
+  });
+  function Switch() {
+    const s = useSession();
+    return <button onClick={() => void s.selectProfile('p2')}>go-p2</button>;
+  }
+  render(
+    <MemoryRouter initialEntries={['/x']}>
+      <SessionProvider>
+        <Switch />
+      </SessionProvider>
+    </MemoryRouter>,
+  );
+  await waitFor(() => expect(order).toEqual(['switch'])); // activation initiale : pas de désabonnement
+  fireEvent.click(await screen.findByText('go-p2'));
+  await waitFor(() => expect(order).toEqual(['switch', 'unsub', 'switch']));
 });

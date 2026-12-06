@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { rpc } from '../../lib/supabase';
 import { errorMessage } from '../auth/errorMessage';
+import { assertPinOk } from '../auth/pinResult';
 
 /** Définir, changer ou retirer le PIN du profil (4 à 8 chiffres). */
 export default function PinForm({ profileId, hasPin: initial }: { profileId: string; hasPin: boolean }) {
@@ -16,7 +17,7 @@ export default function PinForm({ profileId, hasPin: initial }: { profileId: str
     setError(null);
     setMessage(null);
     try {
-      await rpc('set_pin', { p_profile: profileId, p_current_pin: hasPin ? current : null, p_new_pin: newPin });
+      assertPinOk(await rpc('set_pin', { p_profile: profileId, p_current_pin: hasPin ? current : null, p_new_pin: newPin }));
       setHasPin(newPin !== null);
       setCurrent('');
       setNext('');

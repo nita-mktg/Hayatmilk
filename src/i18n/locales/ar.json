@@ -22,7 +22,7 @@
   "settings.language": "اللغة",
   "lang.fr": "Français",
   "lang.ar": "العربية",
-  "lang.tmh": "ⵜⴰⵎⴰⵌⴰⵇ",
+  "lang.tmh": "ⵜⴰⵎⴰⵌⴰⵖⵜ",
   "errors.generic": "حدث خطأ.",
   "errors.KW_FORBIDDEN": "ليست لديك صلاحية القيام بهذا الإجراء.",
   "errors.KW_INVALID": "المعلومات المدخلة غير صالحة.",
@@ -333,5 +333,6 @@
   "settings.delete.explain": "سيتم حذف بياناتك الخاصة وإعداداتك وإشعاراتك. تبقى بطاقتك في شجرة العائلة بدون بيانات خاصة ولا صورة، حتى لا تنقطع روابط القرابة.",
   "settings.delete.continue": "فهمت، متابعة",
   "settings.delete.confirm_title": "هل تريد حذف هذا الملف الشخصي نهائياً؟ لا يمكن التراجع عن هذا الإجراء.",
-  "settings.delete.confirm": "نعم، احذف هذا الملف الشخصي"
+  "settings.delete.confirm": "نعم، احذف هذا الملف الشخصي",
+  "errors.KW_PIN_LOCKED": "محاولات كثيرة: تم قفل هذا الملف الشخصي لمدة 15 دقيقة."
 }

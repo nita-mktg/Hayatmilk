@@ -35,6 +35,11 @@ async function member(given: string): Promise<Member> {
   return { user: u, person: person_id, profile: id };
 }
 
+const sw = async (m: Member, p: string | null) =>
+  (await db.as(m.user).query<{ r: string }>('select switch_profile($1, $2) as r', [m.profile, p]))[0].r;
+const pin = async (m: Member, cur: string | null, next: string | null) =>
+  (await db.as(m.user).query<{ r: string }>('select set_pin($1, $2, $3) as r', [m.profile, cur, next]))[0].r;
+
 const code = (p: Promise<unknown>) =>
   p.then(
     () => 'ok',
@@ -71,19 +76,19 @@ describe('set_pin', () => {
     const hasPin = async () =>
       (await db.query<{ h: boolean }>('select pin_hash is not null as h from profiles where id = $1', [a.profile]))[0].h;
 
-    await db.as(a.user).query('select set_pin($1, null, $2)', [a.profile, '1234']);
+    expect(await pin(a, null, '1234')).toBe('ok');
     expect(await hasPin()).toBe(true);
-    await db.as(a.user).query('select switch_profile($1, $2)', [a.profile, '1234']);
-    expect(await code(db.as(a.user).query('select switch_profile($1, $2)', [a.profile, '0000']))).toBe('KW_BAD_PIN');
+    expect(await sw(a, '1234')).toBe('ok');
+    expect(await sw(a, '0000')).toBe('bad_pin');
 
-    expect(await code(db.as(a.user).query('select set_pin($1, $2, $3)', [a.profile, '9999', '5678']))).toBe('KW_BAD_PIN');
-    expect(await code(db.as(a.user).query('select set_pin($1, null, $2)', [a.profile, '5678']))).toBe('KW_BAD_PIN');
-    await db.as(a.user).query('select set_pin($1, $2, $3)', [a.profile, '1234', '56781234']);
-    await db.as(a.user).query('select switch_profile($1, $2)', [a.profile, '56781234']);
+    expect(await pin(a, '9999', '5678')).toBe('bad_pin');
+    expect(await pin(a, null, '5678')).toBe('bad_pin');
+    expect(await pin(a, '1234', '56781234')).toBe('ok');
+    expect(await sw(a, '56781234')).toBe('ok');
 
-    await db.as(a.user).query('select set_pin($1, $2, $3)', [a.profile, '56781234', '']);
+    expect(await pin(a, '56781234', '')).toBe('ok');
     expect(await hasPin()).toBe(false);
-    await db.as(a.user).query('select set_pin($1, null, null)', [a.profile]);
+    expect(await pin(a, null, null)).toBe('ok');
   });
 
   test('PIN invalide, profil d’un autre compte', async () => {
@@ -147,5 +152,71 @@ describe('abonnements push', () => {
       /permission denied|KW_FORBIDDEN/,
     );
     expect(await code(db.as(a.user).query('select * from push_subscriptions'))).toMatch(/permission denied/);
+  });
+});
+
+describe('verrouillage du PIN', () => {
+  test('5 échecs verrouillent 15 min, même avec le bon PIN ; le verrou expire', async () => {
+    const a = await member('Aghali');
+    await pin(a, null, '1234');
+    for (let i = 0; i < 4; i++) expect(await sw(a, '0000')).toBe('bad_pin');
+    expect(await sw(a, '0000')).toBe('locked');
+    expect(await sw(a, '1234')).toBe('locked');
+    expect(await pin(a, '1234', '5678')).toBe('locked');
+    await db.query("update profiles set pin_locked_until = now() - interval '1 second' where id = $1", [a.profile]);
+    expect(await sw(a, '1234')).toBe('ok');
+  });
+
+  test('le compteur est remis à zéro après un succès', async () => {
+    const a = await member('Aghali');
+    await pin(a, null, '1234');
+    for (let i = 0; i < 4; i++) await sw(a, '0000');
+    expect(await sw(a, '1234')).toBe('ok');
+    const [{ n }] = await db.query<{ n: number }>('select pin_failed_attempts as n from profiles where id = $1', [a.profile]);
+    expect(n).toBe(0);
+    for (let i = 0; i < 4; i++) expect(await sw(a, '0000')).toBe('bad_pin');
+    expect(await sw(a, '1234')).toBe('ok');
+  });
+
+  test('my_profiles retourne la langue du profil', async () => {
+    const a = await member('Aghali');
+    await db.as(a.user).query("select set_locale('ar')");
+    const [row] = await db.as(a.user).query<{ locale: string }>('select locale from my_profiles()');
+    expect(row.locale).toBe('ar');
+  });
+});
+
+describe('kw_claim_push_slot', () => {
+  const notify = async (person: string) =>
+    (await db.query<{ id: string }>("insert into notifications (recipient_person, kind) values ($1, 'test') returning id", [person]))[0].id;
+  const claim = async (id: string) =>
+    (await db.query<{ c: boolean }>('select kw_claim_push_slot($1) as c', [id]))[0].c;
+
+  test('deux réservations simultanées pour un destinataire : une seule réussit', async () => {
+    const a = await member('Aghali');
+    const n1 = await notify(a.person);
+    const n2 = await notify(a.person);
+    const results = await Promise.all([claim(n1), claim(n2)]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(await claim(n1)).toBe(false); // déjà réservée
+  });
+
+  test('après 6 h une nouvelle réservation réussit ; autre destinataire indépendant', async () => {
+    const a = await member('Aghali');
+    const b = await member('Moussa');
+    const n1 = await notify(a.person);
+    expect(await claim(n1)).toBe(true);
+    await db.query("update notifications set pushed_at = now() - interval '7 hours' where id = $1", [n1]);
+    const n2 = await notify(a.person);
+    expect(await claim(n2)).toBe(true);
+    expect(await claim(await notify(b.person))).toBe(true);
+    expect(await claim('00000000-0000-0000-0000-000000000000')).toBe(false);
+  });
+
+  test('non exécutable par un utilisateur authentifié ou anon', async () => {
+    const a = await member('Aghali');
+    const n = await notify(a.person);
+    expect(await code(db.as(a.user).query('select kw_claim_push_slot($1)', [n]))).toMatch(/permission denied/);
+    expect(await code(db.as(null).query('select kw_claim_push_slot($1)', [n]))).toMatch(/permission denied/);
   });
 });
