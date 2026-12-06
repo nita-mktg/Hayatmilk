@@ -9,7 +9,7 @@ export default function WaitingPage() {
     <main>
       <h1>{t('page.waiting')}</h1>
       <LanguageSelect />
-      <p>{status === 'suspended' ? t('waiting.suspended') : t('waiting.body')}</p>
+      <p>{status === 'suspended' ? t('waiting.suspended') : status === 'rejected' ? t('waiting.rejected') : t('waiting.body')}</p>
       <button type="button" onClick={changeProfile}>
         {t('waiting.change')}
       </button>

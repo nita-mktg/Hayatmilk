@@ -363,3 +363,12 @@ test('hors ligne : un profil protégé par PIN n’est pas ouvert sans contrôle
   expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger vos profils');
   expect(mocks.setCacheScope).not.toHaveBeenCalledWith('p1');
 });
+
+test('profil refusé → page d’attente avec un message dédié', async () => {
+  setupRpc({ profiles: [mkProfile({ status: 'rejected' as never })] });
+  renderApp('/login');
+  await loginWithCode();
+  await waitFor(() => expect(where()).toBe('/waiting'));
+  expect(screen.getByText(/n'a pas été acceptée/)).toBeInTheDocument();
+  expect(mocks.setCacheScope).toHaveBeenLastCalledWith(null);
+});

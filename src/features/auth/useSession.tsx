@@ -4,12 +4,12 @@ export type MyProfile = {
   profile_id: string;
   person_id: string;
   display_name: string | null;
-  status: 'pending' | 'approved' | 'suspended';
+  status: 'pending' | 'approved' | 'rejected' | 'suspended';
   has_pin: boolean;
   locale?: 'fr' | 'ar' | 'tmh';
 };
 
-export type SessionStatus = 'signed_out' | 'choose_profile' | 'pending' | 'ready' | 'suspended';
+export type SessionStatus = 'signed_out' | 'choose_profile' | 'pending' | 'ready' | 'rejected' | 'suspended';
 
 export type SessionValue = {
   status: SessionStatus;

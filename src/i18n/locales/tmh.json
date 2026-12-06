@@ -118,6 +118,7 @@
   "consent.body": "J'accepte que les informations saisies (noms, année de naissance, liens familiaux) soient enregistrées et partagées avec ma famille dans KelEwey, selon mes réglages de confidentialité.",
   "waiting.body": "L'équipe vérifie votre inscription. Vous pourrez utiliser l'arbre dès qu'elle sera validée.",
   "waiting.suspended": "Ce profil est suspendu.",
+  "waiting.rejected": "Votre inscription n'a pas été acceptée. Pour en savoir plus, contactez un administrateur ou un proche déjà membre.",
   "waiting.change": "Changer de profil",
   "session.load_error": "Impossible de charger vos profils. Vérifiez votre connexion.",
   "session.retry": "Réessayer",

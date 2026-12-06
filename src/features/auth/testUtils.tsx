@@ -8,7 +8,7 @@ export type Profile = {
   profile_id: string;
   person_id: string;
   display_name: string;
-  status: 'pending' | 'approved' | 'suspended';
+  status: 'pending' | 'approved' | 'rejected' | 'suspended';
   has_pin: boolean;
 };
 

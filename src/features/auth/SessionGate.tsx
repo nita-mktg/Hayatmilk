@@ -15,6 +15,7 @@ export function redirectFor(status: SessionStatus, profileCount: number, path: s
       if (profileCount === 0) return path === '/register' ? null : '/register';
       return path === '/profiles' || path === '/register' ? null : '/profiles';
     case 'pending':
+    case 'rejected':
     case 'suspended':
       return path === '/waiting' || path === '/profiles' ? null : '/waiting';
     case 'ready':
@@ -22,7 +23,7 @@ export function redirectFor(status: SessionStatus, profileCount: number, path: s
   }
 }
 
-/** Redirige selon l'état de la session (signed_out → /login, choose_profile → /profiles, pending → /waiting). */
+/** Redirige selon l'état de la session (signed_out → /login, choose_profile → /profiles, pending/rejected/suspended → /waiting). */
 export default function SessionGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { status, profiles, loading, loadError, refresh } = useSession();
