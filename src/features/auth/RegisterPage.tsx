@@ -47,6 +47,7 @@ export default function RegisterPage() {
     if (!birthYear.trim() || !Number.isInteger(year) || year < 1900 || year > thisYear)
       return setError(t('register.birth_year_invalid'));
     if (thisYear - year < 18) return setError(errorMessage(t, new KwError('KW_UNDERAGE')));
+    if (pin && !/^[0-9]{4,8}$/.test(pin)) return setError(t('register.pin_invalid'));
     if (!consent) return setError(t('register.consent_required'));
 
     const p_registration: Record<string, string> = {};

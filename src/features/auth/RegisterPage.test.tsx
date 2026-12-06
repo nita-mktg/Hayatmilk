@@ -153,3 +153,14 @@ test('sexe manquant : message dédié', async () => {
   fireEvent.click(screen.getByRole('button', { name: "S'inscrire" }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Indiquez votre sexe.');
 });
+
+test('PIN d’inscription invalide (pas 4 à 8 chiffres) : refusé sans appel RPC', async () => {
+  setupRpc({ profiles: [] });
+  renderPage();
+  await fillForm('1990');
+  fill('Code PIN (facultatif)', '12');
+  fireEvent.click(screen.getByLabelText(/J'accepte/));
+  fireEvent.click(screen.getByRole('button', { name: "S'inscrire" }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Le code PIN doit comporter 4 à 8 chiffres.');
+  expect(mocks.rpc).not.toHaveBeenCalledWith('register_profile', expect.anything());
+});

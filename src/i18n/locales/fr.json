@@ -112,6 +112,7 @@
   "register.mother_name": "Nom de la mère",
   "register.recommender": "Un membre qui peut vous recommander (facultatif)",
   "register.pin": "Code PIN (facultatif)",
+  "register.pin_invalid": "Le code PIN doit comporter 4 à 8 chiffres.",
   "register.consent_required": "Vous devez accepter pour continuer.",
   "register.submit": "S'inscrire",
   "consent.body": "J'accepte que les informations saisies (noms, année de naissance, liens familiaux) soient enregistrées et partagées avec ma famille dans KelEwey, selon mes réglages de confidentialité.",

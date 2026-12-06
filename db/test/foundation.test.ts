@@ -106,6 +106,34 @@ describe('fondations', () => {
     expect(await db.as(a).query('select * from audit_log')).toHaveLength(0);
   });
 
+  test('PIN d’inscription : 4 à 8 chiffres (M1), vide = sans PIN', async () => {
+    const u = await db.createUser('+22791000050');
+    for (const bad of ['12', '123456789', 'abcd', '12 34']) {
+      await expect(register(u, 'MauvaisPin', bad)).rejects.toThrow(/KW_INVALID/);
+    }
+    const ok = await register(u, 'BonPin', '4321');
+    const empty = await register(u, 'SansPin', '');
+    const rows = await db.as(u).query<{ profile_id: string; has_pin: boolean }>('select profile_id, has_pin from my_profiles()');
+    expect(rows.find((r) => r.profile_id === ok)?.has_pin).toBe(true);
+    expect(rows.find((r) => r.profile_id === empty)?.has_pin).toBe(false);
+  });
+
+  test('formulaire d’inscription illisible par les autres profils du même numéro (M2)', async () => {
+    const u = await db.createUser('+22791000051');
+    const first = await register(u, 'Premier');
+    await register(u, 'Second');
+    await db.query("update profiles set status = 'approved' where user_id = $1", [u]);
+    await db.as(u).query('select switch_profile($1, null)', [first]);
+    // les profils du numéro restent listés, sans leur formulaire
+    expect(await db.as(u).query('select id from profiles')).toHaveLength(2);
+    await expect(db.as(u).query('select registration from profiles')).rejects.toThrow(/permission denied/);
+    // la personne elle-même retrouve le sien dans l'export de ses données
+    const [{ data }] = await db.as(u).query<{ data: { profile: { registration: unknown } } }>(
+      'select export_my_data() as data',
+    );
+    expect(data.profile.registration).toEqual({ village: 'Agadez' });
+  });
+
   test('refuse des noms invalides', async () => {
     const u = await db.createUser('+22791000011');
     await expect(
