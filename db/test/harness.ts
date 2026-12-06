@@ -17,7 +17,8 @@ export interface Queryable {
 }
 
 export interface TestDb extends Queryable {
-  as(userId: string | null): Queryable;
+  /** Requêtes en tant qu'utilisateur ; `sessionId` ajoute le claim session_id (session Supabase Auth). */
+  as(userId: string | null, opts?: { sessionId?: string }): Queryable;
   createUser(phone: string): Promise<string>;
   /** Connexion dédiée (superuser) pour piloter soi-même des transactions concurrentes ; release() à la fin. */
   connect(): Promise<pg.PoolClient>;
@@ -102,14 +103,17 @@ export async function startTestDb(): Promise<TestDb> {
 
   return {
     query: (sql, params) => run(p, sql, params),
-    as(userId) {
+    as(userId, opts) {
       return {
         async query<T = Record<string, unknown>>(sql: string, params?: unknown[]) {
           const client = await p.connect();
           try {
             await client.query('begin');
             await client.query(`set local role ${userId === null ? 'anon' : 'authenticated'}`);
-            const claims = userId === null ? '{}' : JSON.stringify({ sub: userId });
+            const claims =
+              userId === null
+                ? '{}'
+                : JSON.stringify(opts?.sessionId ? { sub: userId, session_id: opts.sessionId } : { sub: userId });
             await client.query('select set_config($1, $2, true)', ['request.jwt.claims', claims]);
             const rows = await run<T>(client, sql, params);
             await client.query('commit');
